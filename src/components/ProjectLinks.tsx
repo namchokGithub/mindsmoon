@@ -1,5 +1,8 @@
 export const PROJECT_LINKS = {
   github: 'https://github.com/namchokGithub/mindsmoon',
+  releases: 'https://github.com/namchokGithub/mindsmoon/releases',
+  changelog: 'https://github.com/namchokGithub/mindsmoon/commits/main',
+  license: 'https://github.com/namchokGithub/mindsmoon/blob/main/LICENSE',
   linkedin: 'https://www.linkedin.com/in/namchok-singhachai',
 } as const
 
