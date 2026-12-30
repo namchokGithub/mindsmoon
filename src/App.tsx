@@ -421,8 +421,13 @@ export function App() {
         )}
         {sheet === "learn" && (
           <LearnSheet
+            phase={phase}
             astrology={astrology}
             onAstrologyChange={setAstrology}
+            onExplore={(next) => {
+              setMode(next);
+              close();
+            }}
             onClose={close}
           />
         )}

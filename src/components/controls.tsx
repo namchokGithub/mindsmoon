@@ -90,7 +90,7 @@ export function Tabs<T extends string>({ label, value, options, pill, onChange }
   const on = pill ? 'bg-primary text-background' : 'border-accent text-highlight'
   const off = pill ? 'text-secondary hover:text-highlight' : 'border-transparent text-secondary hover:text-highlight'
   return (
-    <div role="group" aria-label={label} className={pill ? 'flex rounded-full bg-surface p-1' : 'flex'}>
+    <div role="group" aria-label={label} className={pill ? 'flex rounded-full bg-surface p-1 in-[dialog]:bg-background' : 'flex'}>
       {options.map((option) => (
         <button
           key={option.value}

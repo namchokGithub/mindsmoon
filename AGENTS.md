@@ -59,6 +59,7 @@ src/
   assets/       # Generated textures. Rebuild with scripts/build-textures.py, do not edit by hand
   App.tsx       # Owns the selected moment, playback, the mode and the open sheet
   modes.ts      # Exploration modes and the state of the surface explorer
+  lessons.ts    # Texts, facts and sources of the About the Moon panel
   astrology.ts  # Traditional sign meanings. Belief, never used in a calculation
   moon-disc.ts  # Canvas 2D Moon for sheets and the shared picture
   format.ts     # Display formatting

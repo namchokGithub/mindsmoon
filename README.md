@@ -66,7 +66,7 @@ Every mode shows the same moment. The calendars, playback and the timeline of th
 - **Surface:** a selection of landforms and landing sites. Even light replaces sunlight unless you switch it back.
 - **Eclipse:** the shadow, the Moon and its path are to scale, seen from the centre of the Earth. The small drawing of the Sun, Earth and Moon is a schematic. The copper colour of a total eclipse is not predicted.
 
-Zodiac mode and the Learn panel also describe what astrology says about the signs. This is traditional belief, not science, and is labelled so. One switch turns off the signs and everything about astrology.
+The Learn panel explains the Moon in five topics, each with an animated drawing, its sources and a way into the matching mode. Zodiac mode and the Astrology part of that panel also describe what astrology says about the signs. This is traditional belief, not science, and is labelled so. One switch turns off the signs and everything about astrology.
 
 ## Loading
 
