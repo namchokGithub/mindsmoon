@@ -11,11 +11,13 @@ export interface ViewFrame {
   /** Direction of the Sun: 0 is behind the camera, a positive quarter turn is to the right. */
   readonly sunAzimuth: number
   readonly sunElevation: number
+  /** Clockwise turn of the finished picture, Moon and sunlight together. */
+  readonly roll: number
 }
 
 const RADIANS = Math.PI / 180
 
-export function toViewFrame({ subEarth, subSolar }: MoonOrientation): ViewFrame {
+export function toViewFrame({ subEarth, subSolar, roll }: MoonOrientation): ViewFrame {
   const pitch = subEarth.latitude * RADIANS
   const yaw = -subEarth.longitude * RADIANS
 
@@ -29,5 +31,6 @@ export function toViewFrame({ subEarth, subSolar }: MoonOrientation): ViewFrame 
     yaw,
     sunAzimuth: Math.atan2(x, y * Math.sin(pitch) + z * Math.cos(pitch)),
     sunElevation: Math.asin(y * Math.cos(pitch) - z * Math.sin(pitch)),
+    roll: roll * RADIANS,
   }
 }

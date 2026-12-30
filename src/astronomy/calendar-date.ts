@@ -68,3 +68,18 @@ export function toCalendarDate(instant: Date): CalendarDate {
     day: instant.getDate(),
   }
 }
+
+/** The instant at which another date reads the same clock time. */
+export function atSameClock(date: CalendarDate, instant: Date): Date {
+  return new Date(date.year, date.month - 1, date.day, instant.getHours(), instant.getMinutes(), instant.getSeconds())
+}
+
+/** The supported range as instants, from the first to the last minute in the browser timezone. */
+export const minInstant = () => localInstant(MIN_DATE, 0)
+export const maxInstant = () => new Date(MAX_YEAR, 11, 31, 23, 59)
+
+export function clampInstant(instant: Date): Date {
+  if (instant < minInstant()) return minInstant()
+  if (instant > maxInstant()) return maxInstant()
+  return instant
+}

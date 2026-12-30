@@ -1,6 +1,7 @@
 import * as m from 'motion/react-m'
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { addDays, addMonths, firstWeekday, isSameDate, type CalendarDate } from '../astronomy/calendar-date'
+import { getYearEvents } from '../astronomy/events'
 import { getMonthPhases } from '../astronomy/moon'
 import { MONTH_NAMES } from '../format'
 import { chartCell, DayButton } from './DayButton'
@@ -11,6 +12,10 @@ interface CalendarProps {
   view: CalendarView
   selected: CalendarDate
   today: CalendarDate
+  /** Adds Thai lunar days and holy days. */
+  thai: boolean
+  /** Skips the fade between months, which would flicker during playback. */
+  playing: boolean
   onSelect: (date: CalendarDate) => void
 }
 
@@ -22,14 +27,16 @@ export function Calendar(props: CalendarProps) {
   return props.view === 'month' ? <MonthGrid {...props} /> : <YearChart {...props} />
 }
 
-function MonthGrid({ selected, today, onSelect }: CalendarProps) {
+function MonthGrid({ selected, today, thai, playing, onSelect }: CalendarProps) {
   const { year, month } = selected
+  const { byDay } = getYearEvents(year)
   return (
     <DayGrid
       key={`${year}-${month}`}
       label={`${MONTH_NAMES[month - 1]} ${year}`}
       className="grid grid-cols-7 grid-rows-[1.25rem_repeat(6,4rem)] gap-1"
       selected={selected}
+      fade={!playing}
       onSelect={onSelect}
       move={(key) =>
         key === 'ArrowUp' ? addDays(selected, -7) : key === 'ArrowDown' ? addDays(selected, 7) : undefined
@@ -47,6 +54,8 @@ function MonthGrid({ selected, today, onSelect }: CalendarProps) {
         <DayButton
           key={phase.date.day}
           phase={phase}
+          events={byDay.get(month * 100 + phase.date.day)}
+          thai={thai}
           variant="month"
           selected={isSameDate(phase.date, selected)}
           today={isSameDate(phase.date, today)}
@@ -57,12 +66,14 @@ function MonthGrid({ selected, today, onSelect }: CalendarProps) {
   )
 }
 
-function YearChart({ selected, today, onSelect }: CalendarProps) {
+function YearChart({ selected, today, thai, playing, onSelect }: CalendarProps) {
+  const { byDay } = getYearEvents(selected.year)
   return (
     <DayGrid
       label={`${selected.year}`}
       className="year-chart"
       selected={selected}
+      fade={!playing}
       onSelect={onSelect}
       move={(key) =>
         key === 'ArrowUp' ? addMonths(selected, -1) : key === 'ArrowDown' ? addMonths(selected, 1) : undefined
@@ -94,6 +105,8 @@ function YearChart({ selected, today, onSelect }: CalendarProps) {
           <DayButton
             key={`${month}-${phase.date.day}`}
             phase={phase}
+            events={byDay.get(month * 100 + phase.date.day)}
+            thai={thai}
             variant="year"
             selected={isSameDate(phase.date, selected)}
             today={isSameDate(phase.date, today)}
@@ -109,6 +122,7 @@ interface DayGridProps {
   label: string
   className: string
   selected: CalendarDate
+  fade: boolean
   onSelect: (date: CalendarDate) => void
   /** Vertical arrow keys, whose meaning depends on the layout. */
   move: (key: string) => CalendarDate | undefined
@@ -118,7 +132,7 @@ interface DayGridProps {
 /** Set while an arrow key moves the selection, because changing month replaces the focused grid. */
 let restoreFocus = false
 
-function DayGrid({ label, className, selected, onSelect, move, children }: DayGridProps) {
+function DayGrid({ label, className, selected, fade, onSelect, move, children }: DayGridProps) {
   const grid = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -148,7 +162,7 @@ function DayGrid({ label, className, selected, onSelect, move, children }: DayGr
       aria-label={label}
       onKeyDown={onKeyDown}
       className={className}
-      initial={{ opacity: 0 }}
+      initial={fade && { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.3 }}
     >

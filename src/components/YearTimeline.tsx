@@ -3,20 +3,23 @@ import { MAX_YEAR, MIN_YEAR } from '../astronomy/calendar-date'
 
 const SPAN = MAX_YEAR - MIN_YEAR
 const YEARS = Array.from({ length: SPAN + 1 }, (_, i) => MIN_YEAR + i)
-const DECADES = YEARS.filter((year) => year % 10 === 0)
-const RULER = YEARS.map((year) => `M${year - MIN_YEAR} 0V${year % 10 === 0 ? 10 : 5}`).join('')
 
 const position = (year: number) => `${((year - MIN_YEAR) / SPAN) * 100}%`
 const clampYear = (year: number) => Math.min(Math.max(year, MIN_YEAR), MAX_YEAR)
 
 interface YearTimelineProps {
   year: number
+  /** Added to every label, for the Buddhist Era. Positions stay the same. */
+  labelOffset: number
   onChange: (year: number) => void
 }
 
-export function YearTimeline({ year, onChange }: YearTimelineProps) {
+export function YearTimeline({ year, labelOffset, onChange }: YearTimelineProps) {
   const ruler = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState(false)
+  // Round years depend on the era.
+  const decades = YEARS.filter((option) => (option + labelOffset) % 10 === 0)
+  const ticks = YEARS.map((option) => `M${option - MIN_YEAR} 0V${decades.includes(option) ? 10 : 5}`).join('')
 
   const moveTo = (next: number) => {
     const clamped = clampYear(next)
@@ -54,6 +57,7 @@ export function YearTimeline({ year, onChange }: YearTimelineProps) {
       aria-valuemin={MIN_YEAR}
       aria-valuemax={MAX_YEAR}
       aria-valuenow={year}
+      aria-valuetext={String(year + labelOffset)}
       onKeyDown={onKeyDown}
       onPointerDown={(event) => {
         if (event.button !== 0) return
@@ -74,16 +78,16 @@ export function YearTimeline({ year, onChange }: YearTimelineProps) {
           preserveAspectRatio="none"
           className="absolute top-3 h-2.5 w-full overflow-visible stroke-secondary/60"
         >
-          <path d={RULER} vectorEffect="non-scaling-stroke" strokeWidth="1" />
+          <path d={ticks} vectorEffect="non-scaling-stroke" strokeWidth="1" />
         </svg>
-        {DECADES.map((decade) => (
+        {decades.map((decade) => (
           <span
             key={decade}
             aria-hidden="true"
             style={{ left: position(decade) }}
-            className={`absolute top-7 -translate-x-1/2 tabular-nums ${decade % 20 === 0 ? '' : 'max-md:hidden'}`}
+            className={`absolute top-7 -translate-x-1/2 tabular-nums ${(decade + labelOffset) % 20 === 0 ? '' : 'max-md:hidden'}`}
           >
-            {decade}
+            {decade + labelOffset}
           </span>
         ))}
         <div
@@ -94,7 +98,7 @@ export function YearTimeline({ year, onChange }: YearTimelineProps) {
           <span
             className={`absolute bottom-full left-1/2 mb-1 -translate-x-1/2 rounded-md bg-elevated px-2 py-1 text-sm font-medium text-highlight tabular-nums group-focus-visible:block ${dragging ? '' : 'hidden'}`}
           >
-            {year}
+            {year + labelOffset}
           </span>
         </div>
       </div>

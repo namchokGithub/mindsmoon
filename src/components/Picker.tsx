@@ -1,19 +1,21 @@
 import * as m from 'motion/react-m'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 
-interface PickerOption {
-  value: number
+interface PickerOption<T> {
+  value: T
   text: string
   /** Used on the closed trigger, where a steady width keeps its neighbours in place. */
   shortText?: string
 }
 
-interface PickerProps {
+interface PickerProps<T> {
   label: string
-  value: number
-  options: readonly PickerOption[]
-  columns: 3 | 5
-  onChange: (value: number) => void
+  value: T
+  options: readonly PickerOption<T>[]
+  columns: number
+  /** Opens upward, for pickers at the bottom of the page. */
+  up?: boolean
+  onChange: (value: T) => void
 }
 
 const TYPING_PAUSE_MS = 800
@@ -22,7 +24,7 @@ const TYPING_PAUSE_MS = 800
  * A select whose options open as a grid. Focus stays on the trigger, following the ARIA select-only
  * combobox pattern. The grid is placed in the nearest positioned ancestor.
  */
-export function Picker({ label, value, options, columns, onChange }: PickerProps) {
+export function Picker<T extends string | number>({ label, value, options, columns, up, onChange }: PickerProps<T>) {
   const id = useId()
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -91,6 +93,8 @@ export function Picker({ label, value, options, columns, onChange }: PickerProps
       event.preventDefault()
       choose(active)
     } else if (key === 'Escape') {
+      // Keeps a surrounding dialog open.
+      event.preventDefault()
       setActive(null)
     } else if (key.length === 1) {
       const match = findTyped(key)
@@ -136,13 +140,14 @@ export function Picker({ label, value, options, columns, onChange }: PickerProps
           id={id}
           role="listbox"
           aria-label={label}
-          initial={{ opacity: 0, y: -4 }}
+          initial={{ opacity: 0, y: up ? 4 : -4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.15 }}
           // Keeps focus on the trigger while an option or the scrollbar is pressed.
           onMouseDown={(event) => event.preventDefault()}
-          className={`absolute top-10 left-0 z-20 grid max-h-64 w-full max-w-80 scroll-mb-20 gap-1 overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-2 ${
-            columns === 3 ? 'grid-cols-3' : 'grid-cols-5'
+          style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+          className={`absolute left-0 z-20 grid max-h-64 w-full max-w-80 min-w-32 gap-1 overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-2 ${
+            up ? 'bottom-10' : 'top-10 scroll-mb-28'
           }`}
         >
           {options.map((option, index) => (

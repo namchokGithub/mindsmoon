@@ -14,7 +14,8 @@ Shared instructions for AI coding agents working in this repository, regardless 
 - **Project:** MindsMoon
 - **Description:** Client-side, single-page 3D lunar calendar covering 1998-01-01 to 2100-12-31. No backend, database, authentication, or routing.
 - **Core Features (P1, implemented):** 3D Moon viewer, date navigation, monthly calendar, yearly calendar, lunar information panel.
-- **Out of scope:** P2 and P3 features. They are not defined in this repository; do not implement them without a request.
+- **P2, implemented:** Playback, lunar events, Thai lunar calendar, observer location, Birthday Moon, Compare Moons, Share My Moon.
+- **Out of scope:** P3 features, such as a zodiac wheel or astrological interpretations. Do not implement them without a request.
 
 ## Tech Stack
 
@@ -23,7 +24,7 @@ Shared instructions for AI coding agents working in this repository, regardless 
 - **UI & Styling:** Tailwind CSS 4 (CSS-first configuration in `src/index.css`), Motion
 - **3D:** Three.js, React Three Fiber, Drei
 - **Astronomy:** Astronomy Engine
-- **State Management:** React state in `src/App.tsx`; no library
+- **State Management:** React state in `src/App.tsx`, with preferences in `localStorage` through `src/preferences.ts`; no library
 - **Testing:** Vitest
 - **Package Manager:** pnpm
 - **Deployment:** Cloudflare Pages (build `pnpm build`, output `dist`). No CI/CD or Pages project is configured in this repository.
@@ -49,11 +50,13 @@ No lint or format tooling is configured.
 
 ```text
 src/
-  astronomy/    # Civil dates, lunar calculations, caches, reference data. No React or Three.js
+  astronomy/    # Civil dates, lunar and event calculations, observer sky, caches, reference data. No React or Three.js
+  thai/         # Thai lunar calendar from a published year table
   viewer/       # WebGL Moon: view geometry, shader, camera. Lazy-loaded
-  components/   # Calendars, controls, information panel, star background
+  components/   # Calendars, controls, information panels, sheets, star background
   assets/       # Generated textures. Rebuild with scripts/build-textures.py, do not edit by hand
-  App.tsx       # Owns the selected date and calendar view
+  App.tsx       # Owns the selected moment, playback and the open sheet
+  moon-disc.ts  # Canvas 2D Moon for sheets and the shared picture
   format.ts     # Display formatting
   index.css     # Design tokens and page layouts
 public/         # Favicon and Cloudflare Pages headers
@@ -76,14 +79,17 @@ scripts/        # Texture build script (Python, run with uv)
 ### Project-Specific Rules
 
 - Use Astronomy Engine for every astronomical value. Never approximate phases with a fixed cycle.
-- Calculate daily values at 12:00 local time in the browser timezone.
-- Keep one selected date in `src/App.tsx`. Derive everything else from it.
+- Calculate calendar days at 12:00 local time in the browser timezone.
+- Keep one selected moment, an instant, in `src/App.tsx`. Derive the selected date and everything else from it. Picking a date selects its noon.
+- Never derive Thai lunar dates from the astronomical phase. Outside the validated range, show that they are not available.
+- Present events as calculations, never as observations.
+- Never send the place or birth date anywhere, or put them in a shared link or picture.
 - Pass civil dates as `CalendarDate`, not `Date`. Convert to an instant only through `localInstant`.
 - Keep `src/astronomy/` free of React, Three.js, and formatting.
-- Use WebGL only for the main Moon. Draw calendar illustrations with SVG or Canvas 2D.
+- Use WebGL only for the main Moon. Draw every other Moon with SVG or Canvas 2D.
 - Keep the 3D canvas on `frameloop="demand"` and stop requesting frames once motion settles.
 - Respect `prefers-reduced-motion` in both Motion and the 3D viewer.
-- Build every control as a custom component. Do not use native `<select>`, `<input>`, or `title` tooltips; use `Picker`, `YearTimeline`, and the `tooltip` utility, and keep their keyboard and ARIA support.
+- Build every control as a custom component. Do not use native `<select>`, `<input>`, or `title` tooltips; use `Picker`, `DateField`, `YearTimeline`, `Sheet`, and the `tooltip` utility, and keep their keyboard and ARIA support.
 - Use the design tokens in `src/index.css`. Reserve the accent color for selected and active states, and keep the lunar surface in natural grayscale.
 
 ## Working Conventions
@@ -152,8 +158,8 @@ scripts/        # Texture build script (Python, run with uv)
 
 ### Project Testing Policy
 
-- Cover date boundaries, leap years, lunar phases, timezone handling, and accuracy across the supported range with Vitest.
-- Compare astronomical results with independent published data (`src/astronomy/reference-data.json`, from USNO and JPL Horizons), not with values produced by the code under test.
+- Cover date boundaries, leap years, lunar phases, events, the Thai calendar, observer values, timezone handling, and accuracy across the supported range with Vitest.
+- Compare astronomical results with independent published data (`reference-data.json` and `reference-events.json` in `src/astronomy/`, from USNO, JPL Horizons and NASA), not with values produced by the code under test.
 - Tests run offline and touch no external systems.
 
 ## Documentation & Progress Tracking

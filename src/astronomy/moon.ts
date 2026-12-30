@@ -5,11 +5,16 @@ import {
   Illumination,
   KM_PER_AU,
   MoonPhase,
+  ObserverVector,
+  RotateVector,
   RotationAxis,
+  Rotation_HOR_EQJ,
   SearchMoonPhase,
-  type Vector,
+  Vector,
 } from 'astronomy-engine'
-import { daysInMonth, localInstant, type CalendarDate } from './calendar-date'
+import { daysInMonth, localInstant, toCalendarDate, type CalendarDate } from './calendar-date'
+import { toObserver, type Coordinates } from './observer'
+import { localTimeZone } from './time-zone'
 
 const PHASE_NAMES = [
   'New moon',
@@ -32,7 +37,11 @@ export interface DayPhase {
   readonly waxing: boolean
 }
 
-export interface MoonDetails {
+/** The Moon at one instant. */
+export interface MoonState {
+  /** Illuminated fraction of the disc, 0 to 1. */
+  readonly illumination: number
+  readonly waxing: boolean
   readonly ageDays: number
   readonly distanceKm: number
   readonly nextFullMoon: Date
@@ -46,10 +55,12 @@ export interface SurfacePoint {
 }
 
 export interface MoonOrientation {
-  /** The point facing Earth. It wanders with libration. */
+  /** The point facing the viewer. It wanders with libration. */
   readonly subEarth: SurfacePoint
   /** The point facing the Sun. It decides which half is lit. */
   readonly subSolar: SurfacePoint
+  /** Clockwise tilt of lunar north from the top of the view, in degrees. */
+  readonly roll: number
 }
 
 const MS_PER_DAY = 86_400_000
@@ -86,12 +97,12 @@ function computeMonth(year: number, month: number): readonly DayPhase[] {
   return days
 }
 
-const monthCache = new Map<number, readonly DayPhase[]>()
+const monthCache = new Map<string, readonly DayPhase[]>()
 
 /** Phases for each day of a month. The same array comes back on every call. */
 export function getMonthPhases(year: number, month: number): readonly DayPhase[] {
-  // Keyed by instant, so a change of system timezone never serves stale days.
-  const key = localInstant({ year, month, day: 1 }, 12).getTime()
+  // The timezone can change while the page is open.
+  const key = `${localTimeZone()} ${year}-${month}`
   let days = monthCache.get(key)
   if (!days) {
     days = computeMonth(year, month)
@@ -111,22 +122,44 @@ function searchPhase(longitude: number, from: Date, days: number): Date {
 }
 
 /**
- * Age and distance are taken at local noon. Upcoming phases are counted from local midnight, so a
- * full moon earlier on the selected day still shows as that day's full moon.
+ * Upcoming phases are counted from local midnight, so a full moon earlier on the same day still
+ * shows as that day's full moon.
  */
-export function getMoonDetails(date: CalendarDate): MoonDetails {
-  const noon = localInstant(date, 12)
-  const midnight = localInstant(date, 0)
+export function getMoonState(instant: Date): MoonState {
+  const midnight = localInstant(toCalendarDate(instant), 0)
+  // At the exact moment of a new moon, rounding decides which side of it the search starts on.
+  const settled = new Date(instant.getTime() + 60_000)
+  const lastNewMoon = searchPhase(0, settled, -SEARCH_DAYS)
   return {
-    ageDays: (noon.getTime() - searchPhase(0, noon, -SEARCH_DAYS).getTime()) / MS_PER_DAY,
-    distanceKm: GeoMoon(noon).Length() * KM_PER_AU,
+    illumination: Illumination(Body.Moon, instant).phase_fraction,
+    waxing: MoonPhase(settled) < 180,
+    ageDays: Math.max(instant.getTime() - lastNewMoon.getTime(), 0) / MS_PER_DAY,
+    distanceKm: GeoMoon(instant).Length() * KM_PER_AU,
     nextFullMoon: searchPhase(180, midnight, SEARCH_DAYS),
     nextNewMoon: searchPhase(0, midnight, SEARCH_DAYS),
   }
 }
 
-export function getMoonOrientation(instant: Date): MoonOrientation {
-  const moonFromEarth = GeoMoon(instant)
+/**
+ * How the Moon is turned and lit. Seen from the centre of the Earth with lunar north up, or, given
+ * a place, as it hangs in that place's sky with the zenith up.
+ */
+export function getMoonOrientation(instant: Date, place?: Coordinates): MoonOrientation {
+  const geocentric = GeoMoon(instant)
+  let moonFromViewer = geocentric
+  let zenith: Vector | undefined
+  if (place) {
+    const observer = toObserver(place)
+    const viewer = ObserverVector(instant, observer, false)
+    moonFromViewer = new Vector(
+      geocentric.x - viewer.x,
+      geocentric.y - viewer.y,
+      geocentric.z - viewer.z,
+      geocentric.t,
+    )
+    // Not the direction of `viewer`: the Earth is flattened, so that is up to 0.2° off the zenith.
+    zenith = RotateVector(Rotation_HOR_EQJ(instant, observer), new Vector(0, 0, 1, geocentric.t))
+  }
   const moonFromSun = HelioVector(Body.Moon, instant)
   const axis = RotationAxis(Body.Moon, instant)
 
@@ -152,5 +185,20 @@ export function getMoonOrientation(instant: Date): MoonOrientation {
     }
   }
 
-  return { subEarth: surfacePointFacing(moonFromEarth), subSolar: surfacePointFacing(moonFromSun) }
+  return {
+    subEarth: surfacePointFacing(moonFromViewer),
+    subSolar: surfacePointFacing(moonFromSun),
+    roll: zenith ? clockwiseAngle(moonFromViewer, zenith, axis.north) * DEGREES : 0,
+  }
+}
+
+/** Angle from `up` to `target` as they appear to someone looking along `sight`. */
+function clockwiseAngle(sight: Vector, up: Vector, target: Vector): number {
+  const dot = (a: Vector, b: Vector) => a.x * b.x + a.y * b.y + a.z * b.z
+  const tripleProduct =
+    sight.x * (up.y * target.z - up.z * target.y) +
+    sight.y * (up.z * target.x - up.x * target.z) +
+    sight.z * (up.x * target.y - up.y * target.x)
+  const length = sight.Length()
+  return Math.atan2(tripleProduct / length, dot(up, target) - (dot(up, sight) * dot(target, sight)) / length ** 2)
 }

@@ -83,7 +83,7 @@
     &[data-view='year'] {
       grid-template:
         'header header header' auto
-        'info stage .' minmax(17rem, 1fr)
+        'info stage sky' minmax(17rem, 1fr)
         'calendar calendar calendar' auto
         'timeline timeline timeline' auto / 17rem minmax(0, 1fr) 17rem;
     }
@@ -140,4 +140,46 @@
   z-index: 20;
   pointer-events: none;
   @apply rounded-md bg-elevated px-2 py-1 text-xs font-normal whitespace-nowrap text-highlight;
+}
+
+/* A dialog at the right edge, or the bottom of a phone. The backdrop is light, to keep the Moon in view. */
+@utility sheet {
+  position: fixed;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  height: 72svh;
+  max-height: none;
+  transition: translate 0.25s ease-out;
+  @apply rounded-t-2xl border-t border-border bg-surface text-highlight;
+
+  & > * {
+    height: 100%;
+  }
+
+  &::backdrop {
+    background: rgb(0 0 0 / 0.25);
+  }
+
+  @starting-style {
+    translate: 0 2rem;
+  }
+
+  @variant sm {
+    inset: 0 0 0 auto;
+    width: 25rem;
+    height: 100dvh;
+    @apply rounded-t-none border-t-0 border-l;
+
+    @starting-style {
+      translate: 2rem 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }

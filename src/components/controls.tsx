@@ -13,6 +13,15 @@ export const ICONS = {
   next: 'm6 3 5 5-5 5',
   zoomIn: 'M8 3v10M3 8h10',
   zoomOut: 'M3 8h10',
+  play: 'M5 3v10l8-5z',
+  pause: 'M5.5 3v10M10.5 3v10',
+  stepBack: 'M4 3v10M12 3 7 8l5 5',
+  stepForward: 'M12 3v10M4 3l5 5-5 5',
+  close: 'm4 4 8 8M12 4l-8 8',
+  events: 'M2.5 4h11v9.500h-11zM2.5 7h11M5.5 2v3M10.5 2v3',
+  birthday: 'M2.5 13.500h11v-5h-11zM2.5 11c1.8 1.3 3.7 1.3 5.5 0 1.8 1.3 3.7 1.3 5.5 0M8 8.500v-3M8 3.500v-1',
+  compare: 'M9 8A3.25 3.25 0 1 1 2.5 8 3.25 3.25 0 0 1 9 8M8.5 4.900a3.25 3.25 0 1 1 0 6.2',
+  share: 'M8 10V2M5 4.5 8 2l3 2.500M3 8.500v5h10v-5',
 }
 
 export function IconButton({ label, icon, disabled, onClick }: IconButtonProps) {
@@ -25,21 +34,65 @@ export function IconButton({ label, icon, disabled, onClick }: IconButtonProps) 
       onClick={disabled ? undefined : onClick}
       className="tooltip grid size-9 shrink-0 place-items-center rounded-full text-primary transition-colors hover:bg-elevated hover:text-highlight aria-disabled:cursor-default aria-disabled:opacity-30 aria-disabled:hover:bg-transparent"
     >
-      <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-current" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d={icon} />
-      </svg>
+      <Icon path={icon} />
     </button>
   )
 }
 
-export function TextButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+export function Icon({ path }: { path: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-current" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={path} />
+    </svg>
+  )
+}
+
+interface TextButtonProps {
+  /** For a button that stays on, such as a filter. */
+  pressed?: boolean
+  onClick: () => void
+  children: ReactNode
+}
+
+export function TextButton({ pressed, onClick, children }: TextButtonProps) {
   return (
     <button
       type="button"
+      aria-pressed={pressed}
       onClick={onClick}
-      className="h-9 shrink-0 rounded-full px-3 text-sm font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight"
+      className="h-9 shrink-0 rounded-full px-3 text-sm font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight aria-pressed:text-highlight aria-pressed:ring-2 aria-pressed:ring-accent aria-pressed:ring-inset"
     >
       {children}
     </button>
+  )
+}
+
+interface TabsProps<T extends string> {
+  label: string
+  value: T
+  options: readonly { value: T; text: string }[]
+  onChange: (value: T) => void
+}
+
+/** A choice between views that are all visible at once. */
+export function Tabs<T extends string>({ label, value, options, onChange }: TabsProps<T>) {
+  return (
+    <div role="group" aria-label={label} className="flex">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={value === option.value}
+          onClick={() => onChange(option.value)}
+          className={`h-9 border-b-2 px-2 text-sm font-medium transition-colors ${
+            value === option.value
+              ? 'border-accent text-highlight'
+              : 'border-transparent text-secondary hover:text-highlight'
+          }`}
+        >
+          {option.text}
+        </button>
+      ))}
+    </div>
   )
 }

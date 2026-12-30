@@ -16,13 +16,14 @@ interface MoonViewerProps {
   /** Element that receives drag, wheel and pinch. */
   input: HTMLElement
   animate: boolean
+  glideSeconds: number
 }
 
 /** Phones keep the 2k maps, which already exceed their screens and use a quarter of the memory. */
 const LARGE_TEXTURES = window.matchMedia('(min-width: 768px)').matches
 
-export default function MoonViewer({ ref, frame, stage, input, animate }: MoonViewerProps) {
-  const small = <Moon colorUrl={color2k} normalUrl={normal2k} frame={frame} animate={animate} />
+export default function MoonViewer({ ref, frame, stage, input, animate, glideSeconds }: MoonViewerProps) {
+  const small = <Moon colorUrl={color2k} normalUrl={normal2k} frame={frame} animate={animate} glideSeconds={glideSeconds} />
   return (
     <Canvas
       flat
@@ -40,7 +41,7 @@ export default function MoonViewer({ ref, frame, stage, input, animate }: MoonVi
         {LARGE_TEXTURES ? (
           <ErrorBoundary fallback={small}>
             <Suspense fallback={small}>
-              <Moon colorUrl={color4k} normalUrl={normal4k} frame={frame} animate={animate} />
+              <Moon colorUrl={color4k} normalUrl={normal4k} frame={frame} animate={animate} glideSeconds={glideSeconds} />
             </Suspense>
           </ErrorBoundary>
         ) : (

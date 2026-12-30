@@ -1,0 +1,44 @@
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { IconButton, ICONS } from './controls'
+
+interface SheetProps {
+  title: string
+  onClose: () => void
+  children: ReactNode
+}
+
+/** A panel over the side of the page, or the bottom on phones, so the Moon stays in sight. */
+export function Sheet({ title, onClose, children }: SheetProps) {
+  const id = useId()
+  const dialog = useRef<HTMLDialogElement>(null)
+  // A layout effect closes the dialog while it is still in the page, which returns focus to its button.
+  useLayoutEffect(() => {
+    const element = dialog.current!
+    element.showModal()
+    return () => element.close()
+  }, [])
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby={id}
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+      className="sheet"
+    >
+      <div className="flex max-h-full flex-col">
+        <div className="flex items-center justify-between py-2 pr-2 pl-5">
+          <h2 id={id} className="text-lg font-semibold tracking-tight">
+            {title}
+          </h2>
+          <IconButton label="Close" icon={ICONS.close} onClick={onClose} />
+        </div>
+        <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5">{children}</div>
+      </div>
+    </dialog>
+  )
+}

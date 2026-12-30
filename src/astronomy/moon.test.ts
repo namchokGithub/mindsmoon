@@ -1,8 +1,9 @@
 import { Body, Illumination, KM_PER_AU, SearchMoonPhase } from 'astronomy-engine'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { MAX_DATE, MAX_YEAR, MIN_DATE, MIN_YEAR, toCalendarDate, localInstant } from './calendar-date'
-import { getDayPhase, getMonthPhases, getMoonDetails, getMoonOrientation } from './moon'
+import { getDayPhase, getMonthPhases, getMoonOrientation, getMoonState } from './moon'
 import reference from './reference-data.json'
+import older from './reference-events.json'
 
 const originalTimezone = process.env.TZ
 beforeEach(() => {
@@ -24,6 +25,14 @@ describe('accuracy against published ephemerides, 1998 to 2100', () => {
     }
   })
 
+  it('stays within three minutes back to 1900, for birthdays', () => {
+    for (const [time, longitude] of older.usnoOldPhases as [string, number][]) {
+      const expected = new Date(time)
+      const found = SearchMoonPhase(longitude, new Date(expected.getTime() - 86_400_000), 2)!
+      expect(Math.abs(found.date.getTime() - expected.getTime()) / 60_000, time).toBeLessThan(3)
+    }
+  })
+
   it('gives the day of every USNO phase its principal name', () => {
     const names = { 0: 'New moon', 90: 'First quarter', 180: 'Full moon', 270: 'Last quarter' }
     for (const [time, longitude] of reference.usnoPhases as [string, keyof typeof names][]) {
@@ -39,7 +48,7 @@ describe('accuracy against published ephemerides, 1998 to 2100', () => {
     const day = toCalendarDate(instant)
     expect(Math.abs(getDayPhase(day).illumination * 100 - row.illuminatedPercent)).toBeLessThan(0.05)
     // Astronomy Engine's lunar series stays within 58 km of JPL over the whole range.
-    expect(Math.abs(getMoonDetails(day).distanceKm - row.distanceAu * KM_PER_AU)).toBeLessThan(75)
+    expect(Math.abs(getMoonState(instant).distanceKm - row.distanceAu * KM_PER_AU)).toBeLessThan(75)
 
     const { subEarth, subSolar } = getMoonOrientation(instant)
     expect(angleBetween(subEarth.longitude, row.subEarth[0]!)).toBeLessThan(0.15)
@@ -78,19 +87,28 @@ describe('day phases', () => {
   })
 })
 
-describe('moon details', () => {
+describe('moon state', () => {
+  it('starts the age at zero at the exact moment of a new moon', () => {
+    for (let month = 0; month < 1236; month += 7) {
+      const newMoon = SearchMoonPhase(0, new Date(Date.UTC(1998, month, 1)), 40)!.date
+      const { ageDays, waxing } = getMoonState(newMoon)
+      expect(ageDays, newMoon.toISOString()).toBeLessThan(0.01)
+      expect(waxing).toBe(true)
+    }
+  })
+
   it('works on the first and last supported day', () => {
     // The new moon before the range fell on 1997-12-29 at 16:57 UTC
-    expect(getMoonDetails(MIN_DATE).ageDays).toBeCloseTo(2.79, 1)
-    const last = getMoonDetails(MAX_DATE)
+    expect(getMoonState(localInstant(MIN_DATE, 12)).ageDays).toBeCloseTo(2.79, 1)
+    const last = getMoonState(localInstant(MAX_DATE, 12))
     expect(last.nextFullMoon.getTime()).toBeGreaterThan(Date.UTC(2101, 0, 1))
     expect(last.nextNewMoon.getTime()).toBeGreaterThan(Date.UTC(2100, 11, 31))
   })
 
   it('still reports a full moon that happened earlier on the selected day', () => {
     // 10:03 UTC is before noon
-    expect(getMoonDetails(date(2026, 1, 3)).nextFullMoon.toISOString()).toMatch(/^2026-01-03T10:0/)
-    expect(getMoonDetails(date(2026, 1, 4)).nextFullMoon.toISOString()).toMatch(/^2026-02-01T/)
+    expect(getMoonState(localInstant(date(2026, 1, 3), 12)).nextFullMoon.toISOString()).toMatch(/^2026-01-03T10:0/)
+    expect(getMoonState(localInstant(date(2026, 1, 4), 12)).nextFullMoon.toISOString()).toMatch(/^2026-02-01T/)
   })
 })
 

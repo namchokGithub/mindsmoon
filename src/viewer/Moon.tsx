@@ -67,15 +67,22 @@ const TURN_RATE = 5
 const SETTLED = 1e-4
 /** After an idle spell the first frame reports the whole idle time, which would skip the motion. */
 const MAX_FRAME_SECONDS = 1 / 30
+const LINE_OF_SIGHT = new Vector3(0, 0, 1)
+
+/** The way round from one angle to another that is at most half a turn. */
+const shortTurn = (from: number, to: number) => MathUtils.euclideanModulo(to - from + Math.PI, 2 * Math.PI) - Math.PI
 
 interface MoonProps {
   colorUrl: string
   normalUrl: string
   frame: ViewFrame
   animate: boolean
+  /** Reach each new frame at a steady pace over this time, for playback. Zero eases into it. */
+  glideSeconds: number
 }
 
-export function Moon({ colorUrl, normalUrl, frame, animate }: MoonProps) {
+export function Moon({ colorUrl, normalUrl, frame, animate, glideSeconds }: MoonProps) {
+  const picture = useRef<Group>(null)
   const group = useRef<Group>(null)
   const shown = useRef(frame)
   const invalidate = useThree((state) => state.invalidate)
@@ -101,36 +108,50 @@ export function Moon({ colorUrl, normalUrl, frame, animate }: MoonProps) {
   useEffect(() => () => material.dispose(), [material])
   useEffect(() => invalidate(), [frame, invalidate])
 
+  const leftover = useRef(0)
+  useEffect(() => {
+    leftover.current = glideSeconds
+  }, [frame, glideSeconds])
+
   useFrame((_, delta) => {
     const from = shown.current
-    // Turn the Sun the short way round.
-    const turn = MathUtils.euclideanModulo(frame.sunAzimuth - from.sunAzimuth + Math.PI, 2 * Math.PI) - Math.PI
-    const step = animate ? 1 - Math.exp(-TURN_RATE * Math.min(delta, MAX_FRAME_SECONDS)) : 1
-    const settled = step === 1 || (Math.abs(turn) < SETTLED && Math.abs(frame.yaw - from.yaw) < SETTLED && Math.abs(frame.pitch - from.pitch) < SETTLED)
+    const seconds = Math.min(delta, MAX_FRAME_SECONDS)
+    let step = animate ? 1 - Math.exp(-TURN_RATE * seconds) : 1
+    if (animate && glideSeconds > 0) {
+      step = Math.min(seconds / Math.max(leftover.current, seconds), 1)
+      leftover.current -= seconds
+    }
+    const sunTurn = shortTurn(from.sunAzimuth, frame.sunAzimuth)
+    const rollTurn = shortTurn(from.roll, frame.roll)
+    const settled =
+      step === 1 ||
+      [sunTurn, rollTurn, frame.yaw - from.yaw, frame.pitch - from.pitch].every((left) => Math.abs(left) < SETTLED)
     const now = settled
       ? frame
       : {
           pitch: MathUtils.lerp(from.pitch, frame.pitch, step),
           yaw: MathUtils.lerp(from.yaw, frame.yaw, step),
-          sunAzimuth: from.sunAzimuth + turn * step,
+          sunAzimuth: from.sunAzimuth + sunTurn * step,
           sunElevation: MathUtils.lerp(from.sunElevation, frame.sunElevation, step),
+          roll: from.roll + rollTurn * step,
         }
     shown.current = now
     group.current!.rotation.set(now.pitch, now.yaw, 0)
-    ;(material.uniforms.sunDirection!.value as Vector3).setFromSphericalCoords(
-      1,
-      Math.PI / 2 - now.sunElevation,
-      now.sunAzimuth,
-    )
+    picture.current!.rotation.z = -now.roll
+    ;(material.uniforms.sunDirection!.value as Vector3)
+      .setFromSphericalCoords(1, Math.PI / 2 - now.sunElevation, now.sunAzimuth)
+      .applyAxisAngle(LINE_OF_SIGHT, -now.roll)
     if (!settled) invalidate()
   })
 
   return (
-    <group ref={group}>
-      {/* three.js puts the texture centre at +x. The near side belongs at +z. */}
-      <mesh rotation-y={-Math.PI / 2} material={material}>
-        <sphereGeometry args={[1, 192, 96]} />
-      </mesh>
+    <group ref={picture}>
+      <group ref={group}>
+        {/* three.js puts the texture centre at +x. The near side belongs at +z. */}
+        <mesh rotation-y={-Math.PI / 2} material={material}>
+          <sphereGeometry args={[1, 192, 96]} />
+        </mesh>
+      </group>
     </group>
   )
 }
