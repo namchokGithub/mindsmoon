@@ -11,6 +11,7 @@ export interface Preferences {
   readonly astrology: boolean
   /** Shows the flat Moon instead of the 3D one, which is a large download. */
   readonly simpleMoon: boolean
+  readonly music: boolean
   readonly interval: Interval
   readonly speed: Speed
   /** Null follows the browser timezone. */
@@ -18,7 +19,7 @@ export interface Preferences {
 }
 
 const KEY = 'mindsmoon'
-export const DEFAULTS: Preferences = { view: 'month', thai: false, astrology: true, simpleMoon: false, interval: 'day', speed: 8, place: null }
+export const DEFAULTS: Preferences = { view: 'month', thai: false, astrology: true, simpleMoon: false, music: true, interval: 'day', speed: 8, place: null }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
@@ -51,6 +52,7 @@ export function parsePreferences(text: string | null): Preferences {
     thai: stored.thai === true,
     astrology: stored.astrology !== false,
     simpleMoon: stored.simpleMoon === true,
+    music: stored.music !== false,
     interval: INTERVALS.find((interval) => interval === stored.interval) ?? DEFAULTS.interval,
     speed: SPEEDS.find((speed) => speed === stored.speed) ?? DEFAULTS.speed,
     place: parsePlace(stored.place),

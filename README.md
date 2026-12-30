@@ -13,6 +13,7 @@ An interactive 3D lunar calendar for exploring the Moon and its phases on any da
 - Birthday Moon, a comparison of two dates, and a PNG image or link to share
 - Five modes on the same date: Moon, Orbit, Zodiac, Surface and Eclipse
 - A 3D view of the Sun, Earth and Moon, a zodiac wheel, a surface map with 61 features, and eclipses minute by minute
+- Background music at 30% volume, which starts at the first click or key and can be turned off
 - The lunar cycle as charts of illumination and distance, with eight phases, perigee and apogee
 
 ## Setup
@@ -145,6 +146,7 @@ To rebuild the textures, install [uv](https://docs.astral.sh/uv/) and run `uv ru
 - Landing sites: Apollo from [NASA NSSDCA](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_sites.html), after Wagner et al., Icarus 283 (2017). Others from the mission articles on Wikipedia, which cite NASA and Lunar Reconnaissance Orbiter images. Luna 2 and Luna 9 are approximate.
 - Calculations: [Astronomy Engine](https://github.com/cosinekitty/astronomy) by Don Cross, MIT License
 - Thai lunar year types: [python-holidays](https://github.com/vacanza/holidays), MIT License
+- Music by [Dmitrii Kolesnikov](https://pixabay.com/users/the_mountain-3616498/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=438391) from [Pixabay](https://pixabay.com/music//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=438391)
 - Typeface: [Instrument Sans](https://github.com/Instrument/instrument-sans), SIL Open Font License 1.1
 
 ## License

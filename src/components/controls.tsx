@@ -17,6 +17,8 @@ export const ICONS = {
   pause: 'M5.5 3v10M10.5 3v10',
   stepBack: 'M4 3v10M12 3 7 8l5 5',
   stepForward: 'M12 3v10M4 3l5 5-5 5',
+  musicOn: 'M2.5 6v4H5l3.500 3V3L5 6zM11 6a3 3 0 0 1 0 4M12.800 4a6 6 0 0 1 0 8',
+  musicOff: 'M2.5 6v4H5l3.500 3V3L5 6zM11 6.250l3.500 3.500M14.500 6.250 11 9.750',
   close: 'm4 4 8 8M12 4l-8 8',
   events: 'M2.5 4h11v9.500h-11zM2.5 7h11M5.5 2v3M10.5 2v3',
   birthday: 'M2.5 13.500h11v-5h-11zM2.5 11c1.8 1.3 3.7 1.3 5.5 0 1.8 1.3 3.7 1.3 5.5 0M8 8.500v-3M8 3.500v-1',
