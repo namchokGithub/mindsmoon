@@ -37,7 +37,7 @@ export function Sheet({ title, wide = false, scroll = true, onClose, children }:
     >
       <div className="flex max-h-full flex-col">
         <div className="flex shrink-0 items-center justify-between py-2 pr-2 pl-5">
-          <h2 id={id} className="text-lg font-semibold tracking-tight">
+          <h2 id={id} className="type-title">
             {title}
           </h2>
           <IconButton label="Close" icon={ICONS.close} onClick={onClose} />

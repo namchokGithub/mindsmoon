@@ -52,7 +52,7 @@ export function CycleSheet({ moment, onMoment, onClose }: CycleSheetProps) {
           disabled={start <= first}
           onClick={() => turnTo(new Date(start.getTime() - DAY))}
         />
-        <p aria-live="polite" className="text-sm font-medium tabular-nums">
+        <p aria-live="polite" className="text-sm font-medium">
           {formatInstantDate(start)} to {formatInstantDate(end)}
         </p>
         <IconButton
@@ -62,7 +62,7 @@ export function CycleSheet({ moment, onMoment, onClose }: CycleSheetProps) {
           onClick={() => turnTo(new Date(end.getTime() + DAY))}
         />
       </div>
-      <p className="mt-2 mb-4 text-sm text-primary tabular-nums">
+      <p className="mt-2 mb-4 text-sm text-primary">
         {formatInstantDate(read)} <span className="text-secondary">{formatInstantTime(read)}</span>
       </p>
 
@@ -85,7 +85,7 @@ export function CycleSheet({ moment, onMoment, onClose }: CycleSheetProps) {
                 x={Math.min(Math.max(x, 24), WIDTH - 24)}
                 y={near ? HEIGHT - 14 : 20}
                 textAnchor="middle"
-                className="fill-primary text-[11px]"
+                className="fill-primary text-figure"
               >
                 {near ? 'Perigee' : 'Apogee'}
               </text>
@@ -94,7 +94,7 @@ export function CycleSheet({ moment, onMoment, onClose }: CycleSheetProps) {
         })}
       </Chart>
 
-      <h3 className="mt-5 mb-1 text-sm font-medium">Phases of this cycle</h3>
+      <h3 className="mt-5 mb-1 type-heading text-sm">Phases of this cycle</h3>
       <ol className="-mx-2">
         {[...phases, ...apsides]
           .sort((a, b) => a.time.getTime() - b.time.getTime())
@@ -108,7 +108,7 @@ export function CycleSheet({ moment, onMoment, onClose }: CycleSheetProps) {
                   aria-current={current || undefined}
                   aria-disabled={!allowed}
                   onClick={() => allowed && onMoment(item.time)}
-                  className={`flex min-h-10 w-full items-center gap-3 rounded-lg px-2 text-left text-sm tabular-nums transition-colors hover:bg-elevated aria-disabled:cursor-default aria-disabled:opacity-40 ${
+                  className={`flex min-h-10 w-full items-center gap-3 rounded-lg px-2 text-left text-sm transition-colors hover:bg-elevated aria-disabled:cursor-default aria-disabled:opacity-40 ${
                     current ? 'ring-2 ring-accent' : item === nearest ? 'bg-elevated' : ''
                   }`}
                 >
@@ -187,7 +187,7 @@ function Chart({ cycle, selected, reading, title, format, share, top, bottom, on
     <div className="mb-4">
       <div className="mb-1 flex justify-between text-sm">
         <h3 className="text-secondary">{title}</h3>
-        <p className="tabular-nums">{format(reading)}</p>
+        <p className="type-stat">{format(reading)}</p>
       </div>
       <div
         ref={plot}
@@ -224,7 +224,7 @@ function Chart({ cycle, selected, reading, title, format, share, top, bottom, on
           <circle cx={toX(cycle, reading.time)} cy={toY(share(reading))} r="4.5" className="fill-highlight stroke-surface" strokeWidth="2" />
         </svg>
       </div>
-      <div className="mt-1 flex justify-between text-xs text-secondary tabular-nums">
+      <div className="mt-1 flex justify-between text-xs text-secondary">
         <span>{bottom} at the bottom</span>
         <span>{top} at the top</span>
       </div>

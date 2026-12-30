@@ -120,7 +120,7 @@ export function Picker<T extends string | number>({ label, value, options, colum
         }}
         onBlur={() => setActive(null)}
         onKeyDown={onKeyDown}
-        className={`flex h-9 min-w-16 items-center justify-between gap-1 rounded-lg px-1.5 font-medium tabular-nums transition-colors hover:bg-elevated sm:px-2 ${open ? 'bg-elevated' : ''}`}
+        className={`flex h-9 min-w-16 items-center justify-between gap-1 rounded-lg px-1.5 font-medium transition-colors hover:bg-elevated sm:px-2 ${open ? 'bg-elevated' : ''}`}
       >
         {options[selectedIndex]!.shortText ?? options[selectedIndex]!.text}
         <svg
@@ -158,7 +158,7 @@ export function Picker<T extends string | number>({ label, value, options, colum
               aria-selected={index === selectedIndex}
               onClick={() => choose(index)}
               onPointerMove={() => index !== active && setActive(index)}
-              className={`grid h-9 cursor-pointer place-items-center rounded-lg text-sm tabular-nums ${
+              className={`grid h-9 cursor-pointer place-items-center rounded-lg text-sm ${
                 index === active ? 'bg-elevated text-highlight' : 'text-primary'
               } ${index === selectedIndex ? 'ring-2 ring-accent ring-inset' : ''}`}
             >

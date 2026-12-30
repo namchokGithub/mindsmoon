@@ -112,7 +112,7 @@ export default function ZodiacStage(props: ZodiacStageProps) {
                     className={`stroke-border transition-colors group-hover:fill-elevated ${sign === moonSign.sign ? 'fill-accent/60' : 'fill-surface'}`}
                   />
                   <g
-                    className={`text-[12px] font-medium ${sign === moonSign.sign || sign === chosen ? 'fill-highlight' : 'fill-primary'}`}
+                    className={`text-xs font-medium ${sign === moonSign.sign || sign === chosen ? 'fill-highlight' : 'fill-primary'}`}
                   >
                     <RingText longitude={from + SIGN_DEGREES / 2} radius={(SIGNS_INNER + SIGNS_OUTER) / 2}>
                       {sign}
@@ -142,7 +142,7 @@ export default function ZodiacStage(props: ZodiacStageProps) {
               return <line key={name} x1={x1} y1={y1} x2={x2} y2={y2} strokeDasharray="3 2" />
             })}
           </g>
-          <g className="fill-secondary text-[9.5px] italic">
+          <g className="fill-secondary text-figure-xs italic">
             {constellations
               .filter(({ from, to }) => to - from > NAME_DEGREES)
               .map(({ name, from, to }) => (
@@ -171,13 +171,13 @@ export default function ZodiacStage(props: ZodiacStageProps) {
           </Marker>
 
           <g textAnchor="middle" className="pointer-events-none" aria-hidden="true">
-            <text y="-8" className="fill-highlight text-[17px] font-medium">
+            <text y="-8" className="fill-highlight font-display text-figure-lg font-medium">
               {signs ? named : moon.constellation}
             </text>
-            <text y="12" className="fill-secondary text-[11px] tabular-nums">
+            <text y="12" className="fill-secondary text-figure">
               {signs ? `${start}° to ${start + SIGN_DEGREES}°` : 'behind the Moon'}
             </text>
-            <text y="28" className="fill-secondary text-[11px]">
+            <text y="28" className="fill-secondary text-figure">
               {signs && named === moonSign.sign ? 'Moon here' : ''}
             </text>
           </g>

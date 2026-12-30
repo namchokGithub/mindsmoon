@@ -56,7 +56,7 @@ src/
   orbit/        # WebGL scene of the Sun, Earth and Moon. Lazy-loaded
   viewer/       # WebGL Moon: view geometry, shader, camera. Lazy-loaded
   components/   # Calendars, controls, information panels, sheets, star background
-  assets/       # Generated textures. Rebuild with scripts/build-textures.py, do not edit by hand
+  assets/       # Generated textures and fonts. Rebuild with the scripts in scripts/, do not edit by hand
   App.tsx       # Owns the selected moment, playback, the mode and the open sheet
   modes.ts      # Exploration modes and the state of the surface explorer
   lessons.ts    # Texts, facts and sources of the About the Moon panel
@@ -65,7 +65,7 @@ src/
   format.ts     # Display formatting
   index.css     # Design tokens and page layouts
 public/         # Favicon and Cloudflare Pages headers
-scripts/        # Texture build script (Python, run with uv)
+scripts/        # Texture and font build scripts (Python, run with uv)
 ```
 
 ## Architecture Rules
@@ -99,6 +99,7 @@ scripts/        # Texture build script (Python, run with uv)
 - Show loading progress only from bytes received, never estimated. Keep the layout and ring in `index.html` the same as in `MoonStage` and `MoonPlaceholder`.
 - Respect `prefers-reduced-motion` in both Motion and the 3D viewer.
 - Build every control as a custom component. Do not use native `<select>`, `<input>`, or `title` tooltips; use `Picker`, `DateField`, `YearTimeline`, `Sheet`, and the `tooltip` utility, and keep their keyboard and ARIA support.
+- Use the text roles (`type-*`) and sizes in `src/index.css`, never a size or font of your own. Mark Thai text with `lang="th"`.
 - Use the design tokens in `src/index.css`. Reserve the accent color for selected and active states, and keep the lunar surface in natural grayscale.
 
 ## Working Conventions

@@ -2,14 +2,21 @@ import type { ReactNode } from 'react'
 import { formatInstantDate, formatInstantTime } from '../format'
 
 export function Facts({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-sm tabular-nums">{children}</dl>
+  return <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-sm">{children}</dl>
 }
 
-export function Fact({ term, children }: { term: string; children: ReactNode }) {
+interface FactProps {
+  term: string
+  /** Words rather than a value. */
+  text?: boolean
+  children: ReactNode
+}
+
+export function Fact({ term, text, children }: FactProps) {
   return (
     <>
       <dt className="text-secondary">{term}</dt>
-      <dd>{children}</dd>
+      <dd className={text ? undefined : 'type-stat'}>{children}</dd>
     </>
   )
 }

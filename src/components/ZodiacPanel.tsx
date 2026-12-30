@@ -81,12 +81,12 @@ function Tradition({ sign, moment, moonHere }: { sign: keyof typeof SIGN_TRADITI
   const start = TROPICAL_SIGNS.indexOf(sign) * SIGN_DEGREES
   return (
     <section aria-label={`About ${sign}`} className="mt-4 border-t border-border pt-3">
-      <h3 className="font-medium">{sign}</h3>
-      <p className="text-sm text-secondary tabular-nums">
+      <h3 className="type-heading">{sign}</h3>
+      <p className="text-sm text-secondary">
         {start}° to {start + SIGN_DEGREES}°. The Sun is here from {formatInstantDate(enters)} to {formatInstantDate(leaves)}.
       </p>
       <div className="mt-3 rounded-xl bg-elevated px-4 py-3 text-sm">
-        <h4 className="font-medium">Traditional belief, not science</h4>
+        <h4 className="type-heading text-sm">Traditional belief, not science</h4>
         <p className="mt-1 text-primary">
           Western astrology calls {sign} a {quality.toLowerCase()} {element.toLowerCase()} sign. It links{' '}
           {moonHere ? 'the Moon’s place on this date' : 'the Moon in this sign'} with {moon}.

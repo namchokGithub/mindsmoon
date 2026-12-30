@@ -1,5 +1,55 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/instrument-sans';
+
+/* Built by scripts/build-fonts.py. index.html preloads the two that every page needs. */
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('./assets/fonts/space-grotesk-latin.woff2') format('woff2');
+  font-weight: 500 600;
+  font-display: swap;
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327, U+2009,
+    U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191,
+    U+2193, U+2212;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('./assets/fonts/inter-latin.woff2') format('woff2');
+  font-weight: 400 600;
+  font-display: swap;
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327, U+2009,
+    U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191,
+    U+2193, U+2212;
+}
+
+/* Downloads only when Thai text shows. Digits and spaces in it come from Inter. */
+@font-face {
+  font-family: 'Noto Sans Thai';
+  src: url('./assets/fonts/noto-sans-thai.woff2') format('woff2');
+  font-weight: 400 600;
+  font-display: swap;
+  unicode-range: U+E01-E3A, U+E3F-E5B, U+200C-200D, U+25CC;
+}
+
+/* Arial stretched to the measures of each font, so that text keeps its place when the font arrives. */
+@font-face {
+  font-family: 'Space Grotesk Fallback';
+  src: local('Arial'), local('Liberation Sans'), local('Arimo');
+  size-adjust: 110.85%;
+  ascent-override: 88.77%;
+  descent-override: 26.34%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('Liberation Sans'), local('Arimo');
+  size-adjust: 107.34%;
+  ascent-override: 90.25%;
+  descent-override: 22.47%;
+  line-gap-override: 0%;
+}
 
 :root {
   color-scheme: dark;
@@ -12,6 +62,11 @@
   --moon-surface: #11141d;
   --moon-elevated: #191d29;
   --moon-border: #282d3a;
+
+  /* The shared picture reads the first two as well. */
+  --moon-font-display: 'Space Grotesk', 'Space Grotesk Fallback', 'Noto Sans Thai', system-ui, sans-serif;
+  --moon-font-body: 'Inter', 'Inter Fallback', 'Noto Sans Thai', system-ui, sans-serif;
+  --moon-font-thai: 'Noto Sans Thai', 'Inter', 'Inter Fallback', 'Thonburi', 'Leelawadee UI', sans-serif;
 }
 
 @theme inline {
@@ -24,12 +79,31 @@
   --color-surface: var(--moon-surface);
   --color-elevated: var(--moon-elevated);
   --color-border: var(--moon-border);
-  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+  --font-sans: var(--moon-font-body);
+  --font-display: var(--moon-font-display);
+
+  /* Sizes besides the Tailwind scale from xs to xl. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-hero: 1.75rem;
+  --text-hero--line-height: 1.25;
+  --text-hero--letter-spacing: -0.02em;
+  /* In the units of a drawing, which scales as a whole. */
+  --text-figure-xs: 9px;
+  --text-figure-sm: 10px;
+  --text-figure: 11px;
+  --text-figure-lg: 17px;
+  --tracking-display: -0.01em;
+  --tracking-overline: 0.04em;
 }
 
 @layer base {
   body {
-    @apply bg-background font-sans text-highlight antialiased;
+    @apply bg-background font-sans text-highlight tabular-nums antialiased;
+  }
+
+  :lang(th) {
+    font-family: var(--moon-font-thai);
   }
 
   * {
@@ -56,6 +130,27 @@
     outline: 2px solid var(--moon-accent);
     outline-offset: 2px;
   }
+}
+
+/* Roles of text. Everything else is body text in a Tailwind size. A size class next to a role wins over its own. */
+@utility type-title {
+  @apply font-display text-lg font-semibold tracking-display;
+}
+
+@utility type-heading {
+  @apply font-display text-base font-medium tracking-display;
+}
+
+@utility type-stat {
+  @apply font-display font-medium;
+}
+
+@utility type-overline {
+  @apply text-xs font-medium tracking-overline text-secondary uppercase;
+}
+
+@utility type-label {
+  @apply text-2xs font-medium text-secondary;
 }
 
 /* The page: a stage for the Moon with panels around it. Phones stack, desktops surround. */

@@ -56,7 +56,7 @@ export default function OrbitPanel({ moment, phase, state }: OrbitPanelProps) {
           <Fact term="Sun to crossing">{orbit.sunToNode.toFixed(0)}°</Fact>
         </Facts>
       </div>
-      <h3 className="mt-4 font-medium">Why not an eclipse every month?</h3>
+      <h3 className="mt-4 type-heading">Why not an eclipse every month?</h3>
       <p className="mt-1 text-sm text-primary">
         The Moon’s path is tilted, so it usually passes above or below the Earth’s shadow. An eclipse needs a new or full
         moon near a crossing point, when the Sun lines up with it.

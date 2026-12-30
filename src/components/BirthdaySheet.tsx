@@ -88,7 +88,7 @@ export function BirthdaySheet({
     <Sheet title="Birthday Moon" onClose={onClose}>
       <div className="flex flex-col gap-5">
         <div>
-          <p className="mb-2 text-xs font-medium tracking-wide text-secondary uppercase">
+          <p className="mb-2 type-overline">
             The Moon when you were born
           </p>
           <UnifiedDatePicker
@@ -105,7 +105,7 @@ export function BirthdaySheet({
         {/* Primary visual focus: Moon preview + centered phase, date, and poetic line */}
         <div className="flex flex-col items-center text-center">
           <CrossfadeMoon moment={noon} animate={animate} className="w-44 sm:w-48" />
-          <h3 className="mt-4 min-h-7 text-xl font-semibold tracking-tight text-highlight">{phase.name}</h3>
+          <h3 className="mt-4 min-h-7 type-title text-xl text-highlight">{phase.name}</h3>
           <p className="mt-0.5 text-sm text-secondary">
             {formatWeekday(birthday)}, {formatDate(birthday)}
           </p>
@@ -115,24 +115,24 @@ export function BirthdaySheet({
         </div>
 
         {/* Compact three-column astronomical stats */}
-        <dl className="grid grid-cols-3 gap-2 border-y border-border/60 py-3.5 text-center tabular-nums">
+        <dl className="grid grid-cols-3 gap-2 border-y border-border/60 py-3.5 text-center">
           <div className="min-w-0">
-            <dt className="text-[11px] font-medium text-secondary">Illumination</dt>
-            <dd className="mt-1 text-sm font-semibold text-highlight">{formatIllumination(state.illumination)}</dd>
+            <dt className="type-label">Illumination</dt>
+            <dd className="mt-1 type-stat text-sm text-highlight">{formatIllumination(state.illumination)}</dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-[11px] font-medium text-secondary">Moon age</dt>
-            <dd className="mt-1 text-sm font-semibold text-highlight">{state.ageDays.toFixed(1)} d</dd>
+            <dt className="type-label">Moon age</dt>
+            <dd className="mt-1 type-stat text-sm text-highlight">{state.ageDays.toFixed(1)} d</dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-[11px] font-medium text-secondary">Distance</dt>
-            <dd className="mt-1 text-sm font-semibold text-highlight">{formatDistance(state.distanceKm)}</dd>
+            <dt className="type-label">Distance</dt>
+            <dd className="mt-1 type-stat text-sm text-highlight">{formatDistance(state.distanceKm)}</dd>
           </div>
         </dl>
 
         {/* Separated Thai lunar calendar information */}
         <section aria-label="Thai lunar calendar" className="border-b border-border/60 pb-4">
-          <h4 className="mb-2 text-xs font-medium tracking-wide text-secondary uppercase">Thai lunar calendar</h4>
+          <h4 className="mb-2 type-overline">Thai lunar calendar</h4>
           <Facts>
             <ThaiFacts date={birthday} />
           </Facts>
@@ -154,11 +154,11 @@ export function BirthdaySheet({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-medium text-secondary">Next birthday</span>
-                <span className="rounded-full bg-elevated px-2 py-0.5 text-[11px] font-medium tabular-nums text-highlight">
+                <span className="rounded-full bg-elevated px-2 py-0.5 text-2xs font-medium text-highlight">
                   {countdown}
                 </span>
               </div>
-              <p className="mt-0.5 truncate text-sm font-medium text-highlight">
+              <p className="mt-0.5 text-sm font-medium text-highlight">
                 {formatDate(next)} · <span className="font-normal text-primary">{nextPhase.name}</span>
               </p>
             </div>
@@ -174,7 +174,7 @@ export function BirthdaySheet({
             />
             <div className="min-w-0 flex-1">
               <span className="text-xs font-medium text-secondary">Next birthday · {countdown}</span>
-              <p className="mt-0.5 truncate text-sm text-primary">
+              <p className="mt-0.5 text-sm text-primary">
                 {formatDate(next)} · {nextPhase.name}
               </p>
             </div>

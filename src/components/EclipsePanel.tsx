@@ -33,7 +33,7 @@ export default function EclipsePanel({ moment, place, onMoment }: EclipsePanelPr
   const { minutes } = shown
   return (
     <>
-      <h3 className="font-medium">{describeEclipse(shown.type)}</h3>
+      <h3 className="type-heading">{describeEclipse(shown.type)}</h3>
       <p className="mb-3 text-sm text-secondary">
         {during
           ? `${stageAt(shown, moment)} stage at ${formatInstantTime(moment)}`
@@ -48,7 +48,7 @@ export default function EclipsePanel({ moment, place, onMoment }: EclipsePanelPr
                 type="button"
                 aria-current={current || undefined}
                 onClick={() => onMoment(time)}
-                className={`flex h-8 w-full items-center rounded-lg px-2 text-sm text-primary tabular-nums transition-colors hover:bg-elevated hover:text-highlight ${current ? 'ring-2 ring-accent' : ''}`}
+                className={`flex h-8 w-full items-center rounded-lg px-2 text-sm text-primary transition-colors hover:bg-elevated hover:text-highlight ${current ? 'ring-2 ring-accent' : ''}`}
               >
                 {CONTACT_NAMES[kind]}
                 <span className="ml-auto text-secondary">{formatInstantTime(time)}</span>
@@ -65,7 +65,7 @@ export default function EclipsePanel({ moment, place, onMoment }: EclipsePanelPr
           {shown.umbralMagnitude > 0 ? `${shown.umbralMagnitude.toFixed(2)} Moon widths` : 'Does not touch it'}
         </Fact>
         {place && during && (
-          <Fact term={`From ${place.name}`}>
+          <Fact term={`From ${place.name}`} text>
             {getSkyPosition(moment, place.coordinates).altitude > 0 ? 'Moon is up' : 'Moon is below the horizon'}
           </Fact>
         )}
@@ -95,9 +95,9 @@ function ShadowSchematic() {
         <circle cx="26" cy="60" r="24" className="fill-highlight" />
         <circle cx="150" cy="60" r="14" className="fill-secondary" />
         <circle cx="222" cy="60" r="4" className="fill-primary" />
-        <g className="fill-primary text-[10px]" textAnchor="middle">
+        <g className="fill-primary text-figure-sm" textAnchor="middle">
           <text x="26" y="63.5" className="fill-background">Sun</text>
-          <text x="150" y="63.5" className="fill-background text-[9px]">Earth</text>
+          <text x="150" y="63.5" className="fill-background text-figure-xs">Earth</text>
           <text x="222" y="80">Moon</text>
           <text x="262" y="50">Umbra</text>
           <text x="262" y="100">Penumbra</text>

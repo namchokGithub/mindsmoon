@@ -34,7 +34,6 @@ export const CARD_DIMENSIONS: Record<CardAspect, { readonly width: number; reado
 
 export const CARD = CARD_DIMENSIONS['4:5']
 
-const FONT = "'Instrument Sans Variable', system-ui, sans-serif"
 /** High-resolution offscreen Moon disc cached per moment so preview edits redraw in milliseconds. */
 const MASTER_MOON_SIZE = 900
 
@@ -61,6 +60,13 @@ function getShortTimeZone(moment: Date): string {
   } catch {
     return ''
   }
+}
+
+/** The same font stacks as the page. */
+function readFonts() {
+  const style = getComputedStyle(document.documentElement)
+  const stack = (name: string) => style.getPropertyValue(`--moon-font-${name}`).trim() || 'sans-serif'
+  return { display: stack('display'), body: stack('body') }
 }
 
 interface Palette {
@@ -134,10 +140,12 @@ export async function drawCard(
   moment: Date,
   options: CardOptions = DEFAULT_CARD_OPTIONS,
 ): Promise<void> {
+  const { display, body } = readFonts()
+  // A canvas draws with whatever is there and never redraws, so the fonts come first.
   const [moon] = await Promise.all([
     getMoonCanvas(moment),
-    document.fonts.load(`600 48px ${FONT}`),
-    document.fonts.load(`400 32px ${FONT}`),
+    document.fonts.load(`600 48px ${display}`, options.eyebrow),
+    document.fonts.load(`400 32px ${body}`, options.eyebrow),
   ])
 
   const dims = CARD_DIMENSIONS[options.aspect]
@@ -191,12 +199,12 @@ export async function drawCard(
   } else if (isSquare) {
     moonSize = options.template === 'scientific' ? 620 : 660
     moonCenterX = width / 2
-    moonCenterY = options.showInfo || options.showTime ? height * 0.41 : height * 0.47
+    moonCenterY = options.template === 'scientific' ? height * 0.385 : options.showInfo || options.showTime ? height * 0.41 : height * 0.47
   } else {
     // 4:5 portrait
     moonSize = options.template === 'scientific' ? 720 : 760
     moonCenterX = width / 2
-    moonCenterY = options.template === 'cinematic' ? height * 0.43 : height * 0.41
+    moonCenterY = height * 0.41
   }
 
   // Subtle template atmospheric / structural accents behind the Moon
@@ -242,29 +250,34 @@ export async function drawCard(
     const anchorX = align === 'left' ? textX : width / 2
 
     if (options.template === 'cinematic') {
-      ctx.font = `500 22px ${FONT}`
+      ctx.font = `500 22px ${body}`
       ctx.fillStyle = palette.secondary
       drawTrackedText(ctx, (options.eyebrow ?? 'A MOMENT IN TIME').toUpperCase(), anchorX, height * 0.34, 6, align)
     } else if (options.eyebrow && options.template === 'minimal') {
-      ctx.font = `500 20px ${FONT}`
+      ctx.font = `500 20px ${body}`
       ctx.fillStyle = palette.secondary
       drawTrackedText(ctx, options.eyebrow.toUpperCase(), anchorX, height * 0.34, 5, align)
     }
 
     if (options.template === 'scientific') {
-      ctx.font = `500 20px ${FONT}`
+      ctx.font = `500 20px ${body}`
       ctx.fillStyle = palette.secondary
       drawTrackedText(ctx, 'LUNAR EPHEMERIS · EARTH VIEW', anchorX, height * 0.3, 4, align)
     }
 
     ctx.textAlign = align
-    ctx.font = `600 ${options.template === 'cinematic' ? 68 : 62}px ${FONT}`
+    const dateSize = options.template === 'cinematic' ? 68 : 62
+    ctx.font = `600 ${dateSize}px ${display}`
+    // The longest dates shrink to the margin that the branding keeps.
+    const room = align === 'left' ? width - 88 - anchorX : width - 176
+    const fit = Math.min(1, room / ctx.measureText(dateText).width)
+    ctx.font = `600 ${dateSize * fit}px ${display}`
     ctx.fillStyle = palette.highlight
     ctx.fillText(dateText, anchorX, options.template === 'scientific' ? height * 0.39 : height * 0.44)
 
     let cursorY = options.template === 'scientific' ? height * 0.46 : height * 0.51
     if (options.showInfo) {
-      ctx.font = `400 34px ${FONT}`
+      ctx.font = `400 34px ${display}`
       ctx.fillStyle = palette.primary
       ctx.fillText(phase.name, anchorX, cursorY)
       cursorY += 48
@@ -287,17 +300,17 @@ export async function drawCard(
         cursorY += 28
         metrics.forEach((item, idx) => {
           const colX = anchorX + idx * 175
-          ctx.font = `500 17px ${FONT}`
+          ctx.font = `500 17px ${body}`
           ctx.fillStyle = palette.secondary
           drawTrackedText(ctx, item.label, colX, cursorY, 2, 'left')
           ctx.textAlign = 'left'
-          ctx.font = `600 28px ${FONT}`
+          ctx.font = `600 28px ${display}`
           ctx.fillStyle = palette.highlight
           ctx.fillText(item.val, colX, cursorY + 36)
         })
         cursorY += 86
       } else {
-        ctx.font = `400 28px ${FONT}`
+        ctx.font = `400 28px ${body}`
         ctx.fillStyle = palette.secondary
         ctx.fillText(`${illuminationText} illuminated`, anchorX, cursorY)
         cursorY += 42
@@ -306,12 +319,12 @@ export async function drawCard(
 
     if (options.showTime) {
       ctx.textAlign = align
-      ctx.font = `400 26px ${FONT}`
+      ctx.font = `400 26px ${body}`
       ctx.fillStyle = palette.secondary
       ctx.fillText(timeText, anchorX, cursorY)
     }
 
-    ctx.font = `500 22px ${FONT}`
+    ctx.font = `500 22px ${display}`
     ctx.fillStyle = palette.secondary
     drawTrackedText(ctx, 'MINDSMOON', width - 88, height - 76, 5, 'right')
   } else {
@@ -320,26 +333,26 @@ export async function drawCard(
     const contentStartY = isTall
       ? height * 0.69
       : isSquare
-        ? height * 0.785
+        ? height * (options.template === 'scientific' ? 0.735 : 0.785)
         : height * 0.745
-    const brandingY = height - (isSquare ? 46 : isTall ? 92 : 68)
+    const brandingY = height - (isSquare ? (options.template === 'scientific' ? 72 : 46) : isTall ? 92 : 68)
 
     if (options.template === 'cinematic') {
-      ctx.font = `500 ${isSquare ? 20 : 22}px ${FONT}`
+      ctx.font = `500 ${isSquare ? 20 : 22}px ${body}`
       ctx.fillStyle = palette.secondary
       drawTrackedText(ctx, (options.eyebrow ?? 'A MOMENT IN TIME').toUpperCase(), width / 2, topEyebrowY, 7, 'center')
     } else if (options.template === 'scientific') {
-      ctx.font = `500 19px ${FONT}`
+      ctx.font = `500 19px ${body}`
       ctx.fillStyle = palette.secondary
       drawTrackedText(ctx, 'LUNAR EPHEMERIS · EARTH VIEW', width / 2, topEyebrowY, 5, 'center')
     } else if (options.eyebrow) {
-      ctx.font = `500 ${isSquare ? 18 : 20}px ${FONT}`
+      ctx.font = `500 ${isSquare ? 18 : 20}px ${body}`
       ctx.fillStyle = palette.secondary
       drawTrackedText(ctx, options.eyebrow.toUpperCase(), width / 2, topEyebrowY, 5, 'center')
     }
 
     ctx.textAlign = 'center'
-    ctx.font = `600 ${isSquare ? 54 : options.template === 'cinematic' ? 68 : 62}px ${FONT}`
+    ctx.font = `600 ${isSquare ? 54 : options.template === 'cinematic' ? 68 : 62}px ${display}`
     ctx.fillStyle = palette.highlight
     ctx.fillText(dateText, width / 2, contentStartY)
 
@@ -347,7 +360,7 @@ export async function drawCard(
 
     if (options.showInfo) {
       if (options.template === 'scientific') {
-        ctx.font = `400 ${isSquare ? 28 : 34}px ${FONT}`
+        ctx.font = `400 ${isSquare ? 28 : 34}px ${display}`
         ctx.fillStyle = palette.primary
         ctx.fillText(phase.name, width / 2, cursorY)
 
@@ -372,17 +385,17 @@ export async function drawCard(
         const startX = width * 0.14 + span / 6
         metrics.forEach((item, idx) => {
           const cx = startX + (idx * span) / 3
-          ctx.font = `500 ${isSquare ? 15 : 17}px ${FONT}`
+          ctx.font = `500 ${isSquare ? 15 : 17}px ${body}`
           ctx.fillStyle = palette.secondary
           drawTrackedText(ctx, item.label, cx, metricLabelY, 2.5, 'center')
           ctx.textAlign = 'center'
-          ctx.font = `600 ${isSquare ? 24 : 28}px ${FONT}`
+          ctx.font = `600 ${isSquare ? 24 : 28}px ${display}`
           ctx.fillStyle = palette.highlight
           ctx.fillText(item.val, cx, metricValueY)
         })
         cursorY = metricValueY + (isSquare ? 36 : 48)
       } else {
-        ctx.font = `400 ${isSquare ? 28 : 34}px ${FONT}`
+        ctx.font = `400 ${isSquare ? 28 : 34}px ${display}`
         ctx.fillStyle = palette.primary
         ctx.fillText(`${phase.name}  ·  ${illuminationText} lit`, width / 2, cursorY)
         cursorY += isSquare ? 36 : 44
@@ -391,12 +404,12 @@ export async function drawCard(
 
     if (options.showTime) {
       ctx.textAlign = 'center'
-      ctx.font = `400 ${isSquare ? 22 : 26}px ${FONT}`
+      ctx.font = `400 ${isSquare ? 22 : 26}px ${body}`
       ctx.fillStyle = palette.secondary
       ctx.fillText(timeText, width / 2, cursorY)
     }
 
-    ctx.font = `500 ${isSquare ? 19 : 22}px ${FONT}`
+    ctx.font = `500 ${isSquare ? 19 : 22}px ${display}`
     ctx.fillStyle = palette.secondary
     drawTrackedText(ctx, 'MINDSMOON', width / 2, brandingY, 6, 'center')
   }

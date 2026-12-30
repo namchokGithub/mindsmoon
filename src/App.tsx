@@ -315,7 +315,7 @@ export function App() {
             />
           </div>
           <header className="pointer-events-none relative flex h-14 items-center justify-between [grid-area:header]">
-            <h1 className="text-lg font-semibold tracking-tight">MindsMoon</h1>
+            <h1 className="type-title">MindsMoon</h1>
             <nav aria-label="Tools" className="pointer-events-auto -mr-2 flex">
               <button
                 ref={music.button}

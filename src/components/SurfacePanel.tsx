@@ -88,9 +88,9 @@ function FeatureDetails({ feature }: { feature: SurfaceFeature }) {
     <section aria-label={feature.name}>
       <p className="mb-2 text-sm text-primary">{feature.description}</p>
       <Facts>
-        <Fact term="Type">{KINDS.find(({ kind }) => kind === feature.kind)!.single}</Fact>
+        <Fact term="Type" text>{KINDS.find(({ kind }) => kind === feature.kind)!.single}</Fact>
         <Fact term="Position">{formatCoordinates(feature)}</Fact>
-        <Fact term="Side">{Math.abs(feature.longitude) <= 90 ? 'Near side' : 'Far side'}</Fact>
+        <Fact term="Side" text>{Math.abs(feature.longitude) <= 90 ? 'Near side' : 'Far side'}</Fact>
         {landing ? (
           <>
             <Fact term="Landed">
@@ -98,12 +98,12 @@ function FeatureDetails({ feature }: { feature: SurfaceFeature }) {
                 {new Date(feature.landed).toLocaleDateString('en-GB', { dateStyle: 'medium', timeZone: 'UTC' })}
               </time>
             </Fact>
-            <Fact term="Country">{feature.country}</Fact>
+            <Fact term="Country" text>{feature.country}</Fact>
           </>
         ) : (
           <>
             <Fact term="Extent">{feature.diameterKm.toLocaleString('en-GB')} km</Fact>
-            <Fact term="Name">{feature.namedAfter}</Fact>
+            <Fact term="Name" text>{feature.namedAfter}</Fact>
           </>
         )}
       </Facts>

@@ -220,7 +220,7 @@ export function EventsSheet({ moment, thai, onMoment, onClose }: EventsSheetProp
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggleCategory(cat.id)}
-                className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[11px] font-medium transition-colors ${
+                className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-2xs font-medium transition-colors ${
                   active
                     ? 'bg-elevated text-highlight ring-1 ring-accent'
                     : 'text-secondary hover:bg-elevated/50 hover:text-highlight'
@@ -229,7 +229,7 @@ export function EventsSheet({ moment, thai, onMoment, onClose }: EventsSheetProp
                 <span style={{ color: active ? cat.accent : undefined }}>
                   <EventMark kind={cat.iconKind} className="size-3.5" />
                 </span>
-                <span className="max-w-full truncate leading-none">{cat.label}</span>
+                <span className="max-w-full leading-tight">{cat.label}</span>
               </button>
             )
           })}
@@ -277,10 +277,10 @@ export function EventsSheet({ moment, thai, onMoment, onClose }: EventsSheetProp
             {monthGroups.map(({ month, items }) => (
               <section key={month} aria-label={MONTH_NAMES[month]}>
                 <header className="sticky top-0 z-10 -mx-5 flex items-baseline justify-between border-b border-border/40 bg-surface/95 px-5 py-2 backdrop-blur-xs">
-                  <h3 className="text-xs font-semibold tracking-wider text-secondary uppercase">
+                  <h3 className="type-overline">
                     {MONTH_NAMES[month]}
                   </h3>
-                  <span className="text-[11px] tabular-nums text-secondary/75">{items.length}</span>
+                  <span className="text-2xs text-secondary/75">{items.length}</span>
                 </header>
 
                 <ol className="relative py-1">
@@ -363,7 +363,7 @@ function EventRow({ event, expanded, shown, upcoming, nearest, animate, onToggle
           shown ? 'bg-elevated/70 ring-1 ring-accent' : expanded ? 'bg-elevated/45' : ''
         }`}
       >
-        <time dateTime={event.time.toISOString()} className="flex w-[4.5rem] shrink-0 items-baseline gap-2 tabular-nums">
+        <time dateTime={event.time.toISOString()} className="flex w-[4.5rem] shrink-0 items-baseline gap-2">
           <span className="w-5 text-right font-medium text-highlight">{event.time.getDate()}</span>
           <span className="text-xs text-secondary">{formatInstantTime(event.time)}</span>
         </time>
@@ -380,14 +380,14 @@ function EventRow({ event, expanded, shown, upcoming, nearest, animate, onToggle
         <span className="flex min-w-0 flex-1 items-center gap-2">
           <span className="truncate font-medium text-highlight">{describeEvent(event)}</span>
           {upcoming && (
-            <span className="shrink-0 rounded-full bg-elevated px-1.5 py-0.5 text-[10px] font-medium tracking-wider text-primary uppercase">
+            <span className="shrink-0 rounded-full bg-elevated px-1.5 py-0.5 text-2xs font-medium text-primary">
               Next
             </span>
           )}
         </span>
 
         {'distanceKm' in event && (
-          <span className="ml-2 shrink-0 text-xs tabular-nums text-secondary">{formatDistance(event.distanceKm)}</span>
+          <span className="ml-2 shrink-0 text-xs text-secondary max-[22.5rem]:hidden">{formatDistance(event.distanceKm)}</span>
         )}
 
         <svg
@@ -436,23 +436,23 @@ function ExpandedEventDetail({
     >
       <p className="text-xs leading-relaxed text-secondary">{eventContextNote(event)}</p>
 
-      <dl className="mt-2.5 grid grid-cols-3 gap-2 text-xs tabular-nums">
+      <dl className="mt-2.5 grid grid-cols-3 gap-2 text-xs">
         <div>
-          <dt className="text-[11px] text-secondary">Illumination</dt>
-          <dd className="mt-0.5 font-medium text-highlight">{formatIllumination(state.illumination)}</dd>
+          <dt className="type-label">Illumination</dt>
+          <dd className="mt-0.5 type-stat text-highlight">{formatIllumination(state.illumination)}</dd>
         </div>
         <div>
-          <dt className="text-[11px] text-secondary">Moon age</dt>
-          <dd className="mt-0.5 font-medium text-highlight">{state.ageDays.toFixed(1)} d</dd>
+          <dt className="type-label">Moon age</dt>
+          <dd className="mt-0.5 type-stat text-highlight">{state.ageDays.toFixed(1)} d</dd>
         </div>
         <div>
-          <dt className="text-[11px] text-secondary">Distance</dt>
-          <dd className="mt-0.5 font-medium text-highlight">{formatDistance(distanceKm)}</dd>
+          <dt className="type-label">Distance</dt>
+          <dd className="mt-0.5 type-stat text-highlight">{formatDistance(distanceKm)}</dd>
         </div>
       </dl>
 
       <div className="mt-3 flex items-center justify-between gap-2">
-        <span className="truncate text-[11px] tabular-nums text-secondary">
+        <span className="truncate text-2xs text-secondary">
           {dateLabel} · {formatInstantTime(event.time)}
         </span>
         <button

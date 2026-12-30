@@ -62,8 +62,8 @@ export const DayButton = memo(function DayButton({ phase, events = [], thai, sel
       )}
       {variant === 'month' && (
         <span
-          className={`px-1 text-xs tabular-nums ${
-            today ? 'border-b-2 border-primary font-bold text-highlight' : selected ? 'text-highlight' : 'text-secondary'
+          className={`px-1 text-xs ${
+            today ? 'border-b-2 border-primary font-semibold text-highlight' : selected ? 'text-highlight' : 'text-secondary'
           }`}
         >
           {date.day}
@@ -72,7 +72,7 @@ export const DayButton = memo(function DayButton({ phase, events = [], thai, sel
       {variant === 'month' && lunar && (
         <span
           lang="th"
-          className={`text-[0.6875rem] leading-tight whitespace-nowrap ${lunar.holyDay ? 'font-semibold text-highlight underline decoration-2 underline-offset-2' : 'text-secondary'}`}
+          className={`text-2xs leading-tight whitespace-nowrap ${lunar.holyDay ? 'font-semibold text-highlight underline decoration-2 underline-offset-2' : 'text-secondary'}`}
         >
           {formatThaiLunarDay(lunar)}
         </span>

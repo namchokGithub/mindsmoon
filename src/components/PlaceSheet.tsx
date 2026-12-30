@@ -82,7 +82,7 @@ export function PlaceSheet({ place, guessed, timeZone, onChange, onClose }: Plac
         {status}
       </p>
 
-      <h3 className="mt-4 mb-1 text-sm font-medium">City</h3>
+      <h3 className="mt-4 mb-1 type-heading text-sm">City</h3>
       <div className="relative -ml-2">
         <Picker
           label="City"
@@ -97,7 +97,7 @@ export function PlaceSheet({ place, guessed, timeZone, onChange, onClose }: Plac
         />
       </div>
 
-      <h3 className="mt-4 mb-1 text-sm font-medium">Coordinates</h3>
+      <h3 className="mt-4 mb-1 type-heading text-sm">Coordinates</h3>
       <AngleField
         label="Latitude"
         value={coordinates.latitude}

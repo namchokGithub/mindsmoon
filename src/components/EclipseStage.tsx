@@ -62,7 +62,7 @@ export default function EclipseStage({ moment, onMoment }: EclipseStageProps) {
           <circle r={penumbra} className="fill-surface stroke-secondary" strokeWidth="1" strokeDasharray="4 3" />
           <circle r={umbra} className="fill-elevated stroke-primary" strokeWidth="1.25" />
           <path d="M-4 0h8M0-4v8" className="stroke-secondary" strokeWidth="1" />
-          <g className="fill-primary text-[11px]" textAnchor="middle">
+          <g className="fill-primary text-figure" textAnchor="middle">
             <text y={(peak.north > 0 ? 1 : -1) * (umbra - 16) + 4}>Umbra</text>
             <text y={(peak.north > 0 ? 1 : -1) * (penumbra - 16) + 4}>Penumbra</text>
           </g>
@@ -89,7 +89,7 @@ export default function EclipseStage({ moment, onMoment }: EclipseStageProps) {
             />
           </g>
 
-          <g className="fill-secondary text-[10px]" textAnchor="middle" aria-hidden="true">
+          <g className="fill-secondary text-figure-sm" textAnchor="middle" aria-hidden="true">
             <text y={-HALF_WIDTH + 12}>N</text>
             <text x={-HALF_WIDTH + 8} y="4">E</text>
             <text x={HALF_WIDTH - 8} y="4">W</text>
@@ -210,7 +210,7 @@ function EclipseTrack({ eclipse, moment, takeFocus, onMoment }: EclipseTrackProp
           className="absolute top-2.5 h-6 w-0.5 -translate-x-1/2 rounded-full bg-accent transition-[width] group-hover:w-1"
         >
           <span
-            className={`absolute bottom-full left-1/2 mb-1 -translate-x-1/2 rounded-md bg-elevated px-2 py-1 text-sm font-medium text-highlight tabular-nums group-focus-visible:block ${dragging ? '' : 'hidden'}`}
+            className={`absolute bottom-full left-1/2 mb-1 -translate-x-1/2 rounded-md bg-elevated px-2 py-1 text-sm font-medium text-highlight group-focus-visible:block ${dragging ? '' : 'hidden'}`}
           >
             {formatInstantTime(moment)}
           </span>

@@ -7,13 +7,15 @@
     <meta name="color-scheme" content="dark" />
     <meta name="description" content="Explore the Moon and its phases for any day from 1998 to 2100, with a 3D Moon lit as it was or will be." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/src/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
     <title>MindsMoon</title>
   </head>
   <body>
     <!-- The page before its script: the same layout, with the Moon still dark. React replaces it. -->
     <div id="root">
       <main id="shell" class="app-grid min-h-dvh content-start gap-x-8 max-lg:min-h-[200dvh] lg:content-stretch px-4 pb-4 max-lg:gap-y-6 sm:px-6 lg:px-8 lg:pb-2 lg:data-[view=year]:invisible">
-        <div class="flex h-14 items-center text-lg font-semibold tracking-tight [grid-area:header]">MindsMoon</div>
+        <div class="flex h-14 items-center type-title [grid-area:header]">MindsMoon</div>
         <div class="flex flex-col items-center pt-10 [grid-area:stage]">
           <div class="@container-size grid w-full flex-1 place-items-center">
             <div class="relative aspect-square w-[92cqmin] appear-late rounded-full bg-surface">

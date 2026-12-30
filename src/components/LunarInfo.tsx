@@ -63,9 +63,9 @@ export function LunarInfo(props: LunarInfoProps) {
         </div>
         {/* Playback changes this several times a second, too fast to read out. */}
         <div aria-live={playing ? 'off' : 'polite'}>
-          <h2 className="text-[1.75rem] leading-tight font-medium tracking-tight whitespace-nowrap">{formatDate(date)}</h2>
+          <h2 className="font-display text-hero font-medium whitespace-nowrap">{formatDate(date)}</h2>
           <p className="mt-1 text-lg text-primary">
-            {phase.name} <span className="text-base text-secondary tabular-nums">at {formatInstantTime(moment)}</span>
+            <span className="font-display">{phase.name}</span> <span className="text-base text-secondary">at {formatInstantTime(moment)}</span>
           </p>
         </div>
         {events.length > 0 && (
@@ -75,7 +75,7 @@ export function LunarInfo(props: LunarInfoProps) {
                 <button
                   type="button"
                   onClick={() => onMoment(event.time)}
-                  className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-sm text-primary tabular-nums transition-colors hover:bg-elevated hover:text-highlight"
+                  className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-sm text-primary transition-colors hover:bg-elevated hover:text-highlight"
                 >
                   <EventMark kind={event.kind} className="size-3" />
                   {describeEvent(event)}

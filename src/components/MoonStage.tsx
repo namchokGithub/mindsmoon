@@ -276,7 +276,7 @@ function LoadingStatus({ simple, viewer, detail, onSimpleChange, onRetry, onAct 
       className="z-1 flex h-6 items-center justify-center text-xs whitespace-nowrap text-secondary max-lg:absolute max-lg:top-full"
     >
       {line && (
-        <p key={line.text} className={`flex items-center gap-1 tabular-nums ${line.action ? '' : 'appear-late'}`}>
+        <p key={line.text} className={`flex items-center gap-1 ${line.action ? '' : 'appear-late'}`}>
           {line.text}
           {/* Announcing every percent would drown out everything else. */}
           {line.percent !== undefined && <span aria-hidden="true">{line.percent}%</span>}

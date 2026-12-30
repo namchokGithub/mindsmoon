@@ -187,7 +187,7 @@ export function ShareSheet({ moment, birthday = false, onClose }: ShareSheetProp
                     type="button"
                     aria-pressed={active}
                     onClick={() => update({ aspect })}
-                    className={`h-8 rounded-lg px-2.5 text-xs font-medium tabular-nums transition-colors ${
+                    className={`h-8 rounded-lg px-2.5 text-xs font-medium transition-colors ${
                       active
                         ? 'bg-elevated text-highlight ring-1 ring-accent'
                         : 'text-secondary hover:bg-elevated/60 hover:text-highlight'
@@ -255,7 +255,7 @@ export function ShareSheet({ moment, birthday = false, onClose }: ShareSheetProp
                 ? 'Created locally in your browser. Your birth date is never saved or sent anywhere.'
                 : 'Created locally. Links contain only the date and time.'}
             </span>
-            <span className="shrink-0 tabular-nums">
+            <span className="shrink-0">
               {dimensions.width} × {dimensions.height}
             </span>
           </div>

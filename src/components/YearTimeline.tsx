@@ -101,7 +101,7 @@ export function YearTimeline({ moment, selected, yearOffset, onChange }: YearTim
         disabled={year === MIN_YEAR}
         onClick={() => onChange(withMonth(selected, year - 1, month))}
       />
-      <span className="text-sm font-medium tabular-nums max-md:hidden">{year + yearOffset}</span>
+      <span className="text-sm font-medium max-md:hidden">{year + yearOffset}</span>
       {/* Small screens have no room for the year, so the buttons stand at the two ends of it. */}
       <div className="flex max-md:order-last">
         <IconButton
@@ -175,7 +175,7 @@ export function YearTimeline({ moment, selected, yearOffset, onChange }: YearTim
           <span
             // Leans inward toward the ends, so that it never leaves the page.
             style={{ left: `${labelShare * 100}%`, translate: `${-labelShare * 100}%` }}
-            className={`pointer-events-none absolute bottom-full mb-1 rounded-md bg-elevated px-2 py-1 text-sm font-medium whitespace-nowrap text-highlight tabular-nums group-focus-visible:block ${dragging || pointed ? '' : 'hidden'}`}
+            className={`pointer-events-none absolute bottom-full mb-1 rounded-md bg-elevated px-2 py-1 text-sm font-medium whitespace-nowrap text-highlight group-focus-visible:block ${dragging || pointed ? '' : 'hidden'}`}
           >
             {labelled.day} {MONTH_NAMES[labelled.month - 1]!.slice(0, 3)}
             {describeMarks(labelled)}

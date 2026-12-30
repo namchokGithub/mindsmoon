@@ -95,7 +95,7 @@ function YearChart({ selected, today, thai, playing, onSelect }: CalendarProps) 
           key={day}
           aria-hidden="true"
           style={chartCell(0, day)}
-          className={`self-center text-center text-xs tabular-nums ${day === selected.day ? 'text-highlight' : 'text-secondary'}`}
+          className={`self-center text-center text-xs ${day === selected.day ? 'text-highlight' : 'text-secondary'}`}
         >
           {day}
         </span>

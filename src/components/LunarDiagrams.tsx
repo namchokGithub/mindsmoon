@@ -89,7 +89,7 @@ export default function LunarDiagram({ name }: { name: DiagramName }) {
 
   return (
     <div ref={figure} className="light-up relative size-full">
-      <svg viewBox="0 0 320 160" role="img" aria-label={label} className="size-full fill-secondary text-[11px]" textAnchor="middle">
+      <svg viewBox="0 0 320 160" role="img" aria-label={label} className="size-full fill-secondary text-figure" textAnchor="middle">
         {draw(progress)}
       </svg>
       <div className="absolute right-0 bottom-0">

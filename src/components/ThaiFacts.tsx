@@ -17,7 +17,7 @@ export function ThaiFacts({ date }: { date: CalendarDate }) {
       <Fact term="Year">
         {toBuddhistYear(date)} B.E. <span className="text-secondary">{date.year} C.E.</span>
       </Fact>
-      <Fact term="Thai lunar">
+      <Fact term="Thai lunar" text>
         {lunar ? (
           <>
             <span lang="th">{formatThaiLunar(lunar)}</span>

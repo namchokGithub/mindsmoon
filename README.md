@@ -136,7 +136,7 @@ The app rounds distance to 100 km for this reason.
 | `src/index.css`                         | Design tokens and page layouts                                      |
 | `scripts/build-textures.py`             | Rebuilds the textures in `src/assets/` from the NASA originals      |
 
-To rebuild the textures, install [uv](https://docs.astral.sh/uv/) and run `uv run scripts/build-textures.py <download-dir>`. It downloads about 49 MB.
+To rebuild the textures, install [uv](https://docs.astral.sh/uv/) and run `uv run scripts/build-textures.py <download-dir>`. It downloads about 49 MB. `uv run scripts/build-fonts.py <download-dir>` does the same for the fonts in `src/assets/fonts/`.
 
 ## Credits
 
@@ -147,7 +147,7 @@ To rebuild the textures, install [uv](https://docs.astral.sh/uv/) and run `uv ru
 - Calculations: [Astronomy Engine](https://github.com/cosinekitty/astronomy) by Don Cross, MIT License
 - Thai lunar year types: [python-holidays](https://github.com/vacanza/holidays), MIT License
 - Music by [Dmitrii Kolesnikov](https://pixabay.com/users/the_mountain-3616498/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=438391) from [Pixabay](https://pixabay.com/music//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=438391)
-- Typeface: [Instrument Sans](https://github.com/Instrument/instrument-sans), SIL Open Font License 1.1
+- Typefaces: [Space Grotesk](https://github.com/floriankarsten/space-grotesk), [Inter](https://github.com/rsms/inter) and [Noto Sans Thai](https://github.com/notofonts/thai), SIL Open Font License 1.1, in the subsets of [Fontsource](https://fontsource.org)
 
 ## License
 

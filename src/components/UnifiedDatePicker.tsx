@@ -194,7 +194,7 @@ export function UnifiedDatePicker({
           setOpen((was) => !was)
           setView('days')
         }}
-        className={`flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-lg border px-2.5 text-sm font-medium tabular-nums transition-colors ${
+        className={`flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-lg border px-2.5 text-sm font-medium transition-colors max-[22.5rem]:px-1.5 max-[22.5rem]:text-xs ${
           open
             ? 'border-accent bg-elevated text-highlight'
             : 'border-border/80 bg-elevated/40 text-highlight hover:border-border hover:bg-elevated'
@@ -204,7 +204,7 @@ export function UnifiedDatePicker({
         <svg
           viewBox="0 0 16 16"
           aria-hidden="true"
-          className={`size-3.5 shrink-0 fill-none stroke-secondary transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`size-3.5 shrink-0 fill-none stroke-secondary transition-transform max-[22.5rem]:hidden ${open ? 'rotate-180' : ''}`}
           strokeWidth="1.75"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -253,7 +253,7 @@ export function UnifiedDatePicker({
                 type="button"
                 aria-pressed={view === 'years'}
                 onClick={() => setView((v) => (v === 'years' ? 'days' : 'years'))}
-                className={`h-8 rounded-lg px-2 text-sm font-medium tabular-nums transition-colors ${
+                className={`h-8 rounded-lg px-2 text-sm font-medium transition-colors ${
                   view === 'years'
                     ? 'bg-elevated text-highlight ring-1 ring-accent'
                     : 'text-highlight hover:bg-elevated'
@@ -275,7 +275,7 @@ export function UnifiedDatePicker({
 
           {view === 'days' && (
             <div role="grid" aria-label={`${MONTH_NAMES[viewMonth - 1]} ${displayYear(viewYear, viewMonth)}`}>
-              <div className="mb-1 grid grid-cols-7 text-center text-[11px] font-medium text-secondary">
+              <div className="mb-1 grid grid-cols-7 text-center text-2xs font-medium text-secondary">
                 {WEEKDAYS.map((dayName) => (
                   <span key={dayName} aria-hidden="true" className="py-1">
                     {dayName}
@@ -301,7 +301,7 @@ export function UnifiedDatePicker({
                         close(true)
                       }}
                       onKeyDown={(event) => handleDayKeyDown(event, day)}
-                      className={`grid h-8 place-items-center rounded-lg text-xs tabular-nums transition-colors ${
+                      className={`grid h-8 place-items-center rounded-lg text-xs transition-colors ${
                         isSelected
                           ? 'bg-accent font-medium text-highlight'
                           : 'text-primary hover:bg-elevated hover:text-highlight'
@@ -367,7 +367,7 @@ export function UnifiedDatePicker({
                       setView('days')
                     }}
                     onKeyDown={(event) => handleYearKeyDown(event, year)}
-                    className={`grid h-8 place-items-center rounded-lg text-xs font-medium tabular-nums transition-colors ${
+                    className={`grid h-8 place-items-center rounded-lg text-xs font-medium transition-colors ${
                       isSelected
                         ? 'bg-accent text-highlight'
                         : 'text-primary hover:bg-elevated hover:text-highlight'

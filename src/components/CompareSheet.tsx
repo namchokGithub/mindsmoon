@@ -78,7 +78,7 @@ export function CompareSheet({ selected, today, thai, minYear = MIN_YEAR, onClos
               animate={animate}
               className="mx-auto w-full max-w-36 sm:max-w-44"
             />
-            <figcaption className="mt-2.5 min-h-5 truncate text-sm font-medium text-highlight" aria-label={`${label}, ${phaseName}`}>
+            <figcaption className="mt-2.5 min-h-5 truncate type-heading text-sm text-highlight" aria-label={`${label}, ${phaseName}`}>
               {phaseName}
             </figcaption>
           </figure>
@@ -203,12 +203,12 @@ function ComparisonMetric({
     <div className="py-3.5">
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <span className="text-xs font-medium text-secondary">{label}</span>
-        <span className="text-xs tabular-nums text-primary">{diff}</span>
+        <span className="text-xs text-primary">{diff}</span>
       </div>
       <div className="grid grid-cols-2 gap-4 sm:gap-6">
         {[0, 1].map((index) => (
           <div key={index} className="min-w-0">
-            <div className="mb-1.5 truncate text-sm font-medium tabular-nums text-highlight">{values[index]}</div>
+            <div className="mb-1.5 truncate type-stat text-sm text-highlight">{values[index]}</div>
             <div
               role="meter"
               aria-label={`${index === 0 ? 'First' : 'Second'} Moon ${label.toLowerCase()}`}
@@ -226,7 +226,7 @@ function ComparisonMetric({
           </div>
         ))}
       </div>
-      <div aria-hidden="true" className="mt-1.5 flex justify-between text-[11px] tabular-nums text-secondary/75">
+      <div aria-hidden="true" className="mt-1.5 flex justify-between text-2xs text-secondary/75">
         <span>{scale[0]}</span>
         <span>{scale[1]}</span>
       </div>

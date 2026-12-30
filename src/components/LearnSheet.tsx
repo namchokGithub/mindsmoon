@@ -79,16 +79,16 @@ function Overview({ phase, onExplore }: { phase: DayPhase; onExplore: (mode: Mod
       <div className="flex items-center gap-4">
         <MoonIcon illumination={phase.illumination} waxing={phase.waxing} textured className="size-20 shrink-0" />
         <div className="min-w-0">
-          <p className="font-medium">{phase.name}</p>
+          <p className="type-heading">{phase.name}</p>
           <p className="text-sm text-secondary">{formatDate(phase.date)}</p>
           <ExploreButton onClick={() => onExplore('moon')}>Turn it in 3D</ExploreButton>
         </div>
       </div>
-      <dl className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 text-sm tabular-nums">
+      <dl className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 text-sm">
         {MOON_FACTS.map(({ term, value }) => (
           <div key={term}>
             <dt className="text-xs text-secondary">{term}</dt>
-            <dd className="font-medium">{value}</dd>
+            <dd className="type-stat">{value}</dd>
           </div>
         ))}
       </dl>
@@ -118,7 +118,7 @@ function Topic({ lesson, open, onToggle, onExplore }: TopicProps) {
           aria-expanded={open}
           aria-controls={id}
           onClick={onToggle}
-          className="group flex min-h-12 w-full items-center justify-between gap-3 text-left font-medium transition-colors hover:text-highlight focus-visible:-outline-offset-2"
+          className="group flex min-h-12 w-full items-center justify-between gap-3 text-left type-heading transition-colors hover:text-highlight focus-visible:-outline-offset-2"
         >
           {title}
           <span className="shrink-0 text-secondary transition-transform duration-300 group-hover:text-highlight group-aria-expanded:rotate-90 motion-reduce:transition-none">
@@ -165,7 +165,7 @@ function Astrology({ shown, onShownChange, onExplore }: AstrologyProps) {
       </Switch>
       {shown ? (
         <div className="light-up mt-3">
-          <h3 className="font-medium">Traditional belief, not science</h3>
+          <h3 className="type-heading">Traditional belief, not science</h3>
           <p className="mt-1 text-sm leading-relaxed text-primary">
             For more than two thousand years people have read meaning into the sign that the Moon stands in. Western
             astrology links it with feelings and habits. Controlled studies have found no such effect. The Zodiac view
@@ -224,8 +224,8 @@ function Sources({ sources }: { sources: readonly Source[] }) {
 function ProjectCredits() {
   return (
     <section aria-label="Project credits" className="mt-6 border-t border-border/60 pt-4">
-      <h3 className="text-xs font-medium tracking-wide text-secondary uppercase">Project credits</h3>
-      <p className="mt-2 text-sm font-semibold text-highlight">MindsMoon</p>
+      <h3 className="type-overline">Project credits</h3>
+      <p className="mt-2 type-title text-sm text-highlight">MindsMoon</p>
       <p className="mt-1 text-xs leading-relaxed text-secondary">
         An interactive 3D lunar calendar for exploring the Moon’s phases, orbit, and eclipses from 1998 to 2100.
       </p>
