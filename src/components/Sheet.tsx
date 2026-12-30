@@ -3,12 +3,14 @@ import { IconButton, ICONS } from './controls'
 
 interface SheetProps {
   title: string
+  /** Wider desktop drawer for side-by-side layouts such as Compare Moons. */
+  wide?: boolean
   onClose: () => void
   children: ReactNode
 }
 
 /** A panel over the side of the page, or the bottom on phones, so the Moon stays in sight. */
-export function Sheet({ title, onClose, children }: SheetProps) {
+export function Sheet({ title, wide = false, onClose, children }: SheetProps) {
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   // A layout effect closes the dialog while it is still in the page, which returns focus to its button.
@@ -21,6 +23,7 @@ export function Sheet({ title, onClose, children }: SheetProps) {
     <dialog
       ref={dialog}
       aria-labelledby={id}
+      data-wide={wide ? '' : undefined}
       onCancel={(event) => {
         event.preventDefault()
         onClose()

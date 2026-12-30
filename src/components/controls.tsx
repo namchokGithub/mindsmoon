@@ -26,6 +26,7 @@ export const ICONS = {
   learn: 'M8 4.500C6.500 3.300 4.500 3 2.500 3v9.500c2 0 4 .3 5.5 1.500 1.500-1.200 3.500-1.500 5.500-1.500V3c-2 0-4 .3-5.500 1.500zM8 4.500V14',
   reset: 'M3 8a5 5 0 1 0 1.700-3.700M3 2.500v3h3',
   share: 'M8 10V2M5 4.5 8 2l3 2.500M3 8.500v5h10v-5',
+  swap: 'M3 5.5h10m0 0L10.5 3M13 5.5 10.5 8M13 10.5H3m0 0L5.5 8M3 10.5 5.5 13',
 }
 
 export function IconButton({ label, icon, disabled, onClick }: IconButtonProps) {

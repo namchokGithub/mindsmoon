@@ -180,8 +180,18 @@
     height: 100dvh;
     @apply rounded-t-none border-t-0 border-l;
 
+    &[data-wide] {
+      width: min(36rem, 100vw);
+    }
+
     @starting-style {
       translate: 2rem 0;
+    }
+  }
+
+  @variant md {
+    &[data-wide] {
+      width: min(40rem, 100vw);
     }
   }
 
