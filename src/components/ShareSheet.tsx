@@ -183,7 +183,7 @@ export function ShareSheet({ moment, onClose }: { moment: Date; onClose: () => v
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-border/60 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border/60 pt-3">
             <Switch checked={options.showInfo} onChange={(showInfo) => update({ showInfo })}>
               Lunar info
             </Switch>
@@ -193,41 +193,39 @@ export function ShareSheet({ moment, onClose }: { moment: Date; onClose: () => v
             <Switch checked={options.showTime} onChange={(showTime) => update({ showTime })}>
               Time & zone
             </Switch>
-            <Switch checked={options.showBranding} onChange={(showBranding) => update({ showBranding })}>
-              Branding
-            </Switch>
           </div>
         </div>
 
         <div className="space-y-2.5 border-t border-border/60 pt-4">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-2">
             <button
               type="button"
               disabled={card !== 'ready' || exporting}
               onClick={() => void download()}
-              className="flex h-10 flex-1 items-center justify-center gap-2 rounded-full bg-highlight px-4 text-sm font-medium text-background transition-colors hover:bg-primary disabled:cursor-default disabled:opacity-40"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-highlight px-4 text-sm font-medium text-background transition-colors hover:bg-primary disabled:cursor-default disabled:opacity-40"
             >
               {exporting ? 'Preparing PNG…' : 'Download PNG'}
             </button>
-            <button
-              type="button"
-              onClick={() => void copyLink()}
-              className="flex h-10 items-center justify-center rounded-full border border-border bg-elevated/50 px-4 text-sm font-medium text-highlight transition-colors hover:bg-elevated"
-            >
-              {copied ? 'Copied' : 'Copy link'}
-            </button>
-            {CAN_NATIVE_SHARE && (
+            <div className={`grid gap-2 ${CAN_NATIVE_SHARE ? 'grid-cols-2' : 'grid-cols-1'}`}>
               <button
                 type="button"
-                disabled={exporting}
-                aria-label="Share"
-                onClick={() => void nativeShare()}
-                className="tooltip flex h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-elevated/50 px-3.5 text-sm font-medium text-highlight transition-colors hover:bg-elevated disabled:cursor-default disabled:opacity-40"
+                onClick={() => void copyLink()}
+                className="flex h-10 items-center justify-center rounded-full border border-border bg-elevated/50 px-4 text-sm font-medium text-highlight transition-colors hover:bg-elevated"
               >
-                <Icon path={ICONS.share} />
-                <span>Share</span>
+                {copied ? 'Copied' : 'Copy link'}
               </button>
-            )}
+              {CAN_NATIVE_SHARE && (
+                <button
+                  type="button"
+                  disabled={exporting}
+                  onClick={() => void nativeShare()}
+                  className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-elevated/50 px-4 text-sm font-medium text-highlight transition-colors hover:bg-elevated disabled:cursor-default disabled:opacity-40"
+                >
+                  <Icon path={ICONS.share} />
+                  <span>Share</span>
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="flex items-center justify-between gap-2 text-xs text-secondary">

@@ -13,7 +13,6 @@ export interface CardOptions {
   readonly showInfo: boolean
   readonly showStars: boolean
   readonly showTime: boolean
-  readonly showBranding: boolean
 }
 
 export const DEFAULT_CARD_OPTIONS: CardOptions = {
@@ -22,7 +21,6 @@ export const DEFAULT_CARD_OPTIONS: CardOptions = {
   showInfo: true,
   showStars: true,
   showTime: true,
-  showBranding: true,
 }
 
 export const CARD_DIMENSIONS: Record<CardAspect, { readonly width: number; readonly height: number }> = {
@@ -307,11 +305,9 @@ export async function drawCard(
       ctx.fillText(timeText, anchorX, cursorY)
     }
 
-    if (options.showBranding) {
-      ctx.font = `500 22px ${FONT}`
-      ctx.fillStyle = palette.secondary
-      drawTrackedText(ctx, 'MINDSMOON', width - 88, height - 76, 5, 'right')
-    }
+    ctx.font = `500 22px ${FONT}`
+    ctx.fillStyle = palette.secondary
+    drawTrackedText(ctx, 'MINDSMOON', width - 88, height - 76, 5, 'right')
   } else {
     // Portrait (4:5, 9:16) and Square (1:1) centered composition
     const topEyebrowY = isTall ? 150 : isSquare ? 82 : 104
@@ -390,11 +386,9 @@ export async function drawCard(
       ctx.fillText(timeText, width / 2, cursorY)
     }
 
-    if (options.showBranding) {
-      ctx.font = `500 ${isSquare ? 19 : 22}px ${FONT}`
-      ctx.fillStyle = palette.secondary
-      drawTrackedText(ctx, 'MINDSMOON', width / 2, brandingY, 6, 'center')
-    }
+    ctx.font = `500 ${isSquare ? 19 : 22}px ${FONT}`
+    ctx.fillStyle = palette.secondary
+    drawTrackedText(ctx, 'MINDSMOON', width / 2, brandingY, 6, 'center')
   }
 
   ctx.restore()
