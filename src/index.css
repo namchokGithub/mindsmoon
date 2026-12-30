@@ -197,9 +197,9 @@
   }
 }
 
-/* Spares a fast connection the sight of a loading state. */
+/* Spares a fast connection the sight of a loading state. The delay is SHELL_MS in MoonStage. */
 @utility appear-late {
-  animation: appear 0.6s ease-out 0.8s backwards;
+  animation: appear 0.6s ease-out 1.2s backwards;
 }
 
 @utility light-up {

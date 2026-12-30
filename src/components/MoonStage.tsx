@@ -20,6 +20,28 @@ const SurfaceMarkers = lazy(() => import('./SurfaceMarkers'))
 /** When waiting for the 3D Moon is worth a way out. */
 const SLOW_MS = 6000
 
+/**
+ * Time for the finished 3D Moon to appear by itself. Only a connection that needs longer gets to see
+ * the loading steps.
+ */
+const GRACE_MS = 2000
+/** When `appear-late` in index.css shows the dark Moon of index.html. A script that comes later must carry on from it. */
+const SHELL_MS = 1200
+let opened = false
+
+/** Whether the grace ran out before everything was `loaded`. It starts with the page, and again when the stage returns. */
+function useLate(loaded: boolean): boolean {
+  const [late, setLate] = useState(() => !opened && performance.now() >= SHELL_MS)
+  const [deadline] = useState(() => (opened ? performance.now() : 0) + GRACE_MS)
+  useEffect(() => {
+    opened = true
+    if (loaded || late) return
+    const timer = setTimeout(() => setLate(true), deadline - performance.now())
+    return () => clearTimeout(timer)
+  }, [loaded, late, deadline])
+  return late
+}
+
 type ViewerState = 'loading' | 'slow' | 'ready' | 'failed'
 
 /** Loads the 3D Moon while `enabled`. React.lazy would remember a failed download and never try again. */
@@ -107,7 +129,8 @@ export function MoonStage(props: MoonStageProps) {
   const { Viewer, state, attempt, onReady, onError, retry } = useViewer(!simple)
   const ready = Viewer !== null && state === 'ready'
   // The 3D Moon comes first, so that its download does not share the connection.
-  const { preview, surface: pictures, detail, retry: retryDetail } = useMoonSurface(ready)
+  const { preview, surface: pictures, complete, detail, retry: retryDetail } = useMoonSurface(Viewer !== null)
+  const late = useLate(complete)
 
   const exploring = surface !== null
   // The other modes look at the Moon from the front.
@@ -132,7 +155,7 @@ export function MoonStage(props: MoonStageProps) {
         ref={setLayer}
         className="pointer-events-none absolute inset-x-0 top-0 h-[calc(46svh+3.5rem)] md:h-[calc(48svh+3.5rem)] lg:h-full"
       >
-        {stage && (
+        {stage && (late || simple || state === 'failed') && (
           <MoonPlaceholder
             stage={stage}
             frame={frame}
@@ -143,10 +166,10 @@ export function MoonStage(props: MoonStageProps) {
             progress={detail.status === 'loading' ? detail.progress : 1}
           />
         )}
-        {Viewer && stage && disc && pictures && (
+        {Viewer && stage && disc && pictures && (late || complete) && (
           <ErrorBoundary key={attempt} onError={onError} fallback={null}>
             <div
-              className={`absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none ${ready ? '' : 'opacity-0'}`}
+              className={`absolute inset-0 transition-opacity motion-reduce:transition-none ${late ? 'duration-700' : 'duration-300'} ${ready ? '' : 'opacity-0'}`}
             >
               <Viewer
                 ref={viewer}

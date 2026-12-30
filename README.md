@@ -69,7 +69,7 @@ Zodiac mode and the Learn panel also describe what astrology says about the sign
 
 ## Loading
 
-The Moon appears in steps, and the page works from the first one.
+When the finished 3D Moon is ready within 2 seconds, it simply appears. On a slower connection it comes in steps, and the page works from the first one.
 
 1. `index.html` holds the page layout with a dark Moon, which shows before any script has loaded.
 2. The script brings a small picture of the surface with it, and draws the Moon with its real phase in Canvas 2D.

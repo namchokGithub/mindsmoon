@@ -44,9 +44,11 @@ export function MoonPlaceholder({ stage, frame, evenLight, preview, covered, loa
     >
       {/* Leaves only once the 3D Moon above has faded in. */}
       <div className={`size-full ${covered ? 'invisible transition-[visibility] delay-700 motion-reduce:delay-0' : ''}`}>
-        <div
-          className={`absolute inset-0 rounded-full bg-surface transition-opacity duration-900 motion-reduce:transition-none ${preview ? 'opacity-0' : ''}`}
-        />
+        <div ref={keepPageTime} className="appear-late absolute inset-0">
+          <div
+            className={`size-full rounded-full bg-surface transition-opacity duration-900 motion-reduce:transition-none ${preview ? 'opacity-0' : ''}`}
+          />
+        </div>
         {preview && (
           <div className="light-up absolute inset-0 overflow-hidden rounded-full">
             <canvas ref={canvas} width={PIXELS} height={PIXELS} style={{ scale: SPREAD }} className="size-full" />
