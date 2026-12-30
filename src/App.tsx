@@ -262,7 +262,7 @@ export function App() {
             onViewChange={(next) => updatePreferences({ view: next })}
             onThaiChange={(next) => updatePreferences({ thai: next })}
           />
-          <div className="sticky bottom-0 z-10 flex items-center gap-x-3 bg-background py-2 [grid-area:timeline] max-md:flex-wrap max-md:gap-x-0 max-lg:-mx-4 max-lg:px-4 max-sm:px-2 lg:rounded-2xl lg:static lg:py-0 lg:bg-background/85">
+          <div className="sticky bottom-0 z-10 flex items-center gap-x-3 bg-background py-2 [grid-area:timeline] max-md:flex-wrap max-md:gap-x-0 max-lg:-mx-4 max-lg:px-4 max-sm:px-2 lg:rounded-2xl lg:static lg:mt-4 lg:py-0 lg:bg-background/85">
             <PlaybackBar
               journey={journey}
               playing={playing}
