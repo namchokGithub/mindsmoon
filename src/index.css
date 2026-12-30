@@ -1,0 +1,137 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/instrument-sans';
+
+:root {
+  color-scheme: dark;
+
+  --moon-primary: #c8cdd5;
+  --moon-secondary: #8a94a6;
+  --moon-highlight: #f0f2f5;
+  --moon-accent: #536dfe;
+  --moon-background: #080a10;
+  --moon-surface: #11141d;
+  --moon-elevated: #191d29;
+  --moon-border: #282d3a;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-primary: var(--moon-primary);
+  --color-secondary: var(--moon-secondary);
+  --color-highlight: var(--moon-highlight);
+  --color-accent: var(--moon-accent);
+  --color-background: var(--moon-background);
+  --color-surface: var(--moon-surface);
+  --color-elevated: var(--moon-elevated);
+  --color-border: var(--moon-border);
+  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-background font-sans text-highlight antialiased;
+  }
+
+  button,
+  select {
+    @apply cursor-pointer;
+  }
+
+  option {
+    @apply bg-elevated text-highlight;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--moon-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* The page: a stage for the Moon with panels around it. Phones stack, desktops surround. */
+@utility app-grid {
+  display: grid;
+  grid-template: 'header' auto 'stage' 46svh 'info' auto 'calendar' auto 'timeline' auto / minmax(0, 1fr);
+
+  @variant md {
+    grid-template:
+      'header header' auto
+      'stage stage' 48svh
+      'info calendar' auto
+      'timeline timeline' auto / minmax(0, 1fr) minmax(0, 1.2fr);
+
+    &[data-view='year'] {
+      grid-template:
+        'header' auto
+        'stage' 40svh
+        'info' auto
+        'calendar' auto
+        'timeline' auto / minmax(0, 1fr);
+    }
+  }
+
+  @variant lg {
+    grid-template:
+      'header header header' auto
+      'info stage calendar' minmax(24rem, 1fr)
+      'timeline timeline timeline' auto / 17rem minmax(0, 1fr) 21rem;
+
+    &[data-view='year'] {
+      grid-template:
+        'header header header' auto
+        'info stage .' minmax(17rem, 1fr)
+        'calendar calendar calendar' auto
+        'timeline timeline timeline' auto / 17rem minmax(0, 1fr) 17rem;
+    }
+  }
+}
+
+/* A year as a chart of 12 months by 31 days. Phones turn it on its side to keep days tappable. */
+@utility year-chart {
+  display: grid;
+  grid-template: 1.25rem repeat(31, 1.625rem) / 1.5rem repeat(12, minmax(0, 1fr));
+
+  & > * {
+    grid-row: calc(var(--day) + 1);
+    grid-column: calc(var(--month) + 1);
+  }
+
+  @variant md {
+    grid-template: 1.25rem repeat(12, clamp(1.25rem, 2.7svh, 1.625rem)) / 2.5rem repeat(31, minmax(0, 1fr));
+
+    & > * {
+      grid-row: calc(var(--month) + 1);
+      grid-column: calc(var(--day) + 1);
+    }
+  }
+}
+
+/* The slider sits on a ruler of years, so its thumb is a needle and its track stays invisible. */
+.year-slider {
+  --needle: 0.75rem;
+  appearance: none;
+  background: transparent;
+
+  &::-webkit-slider-runnable-track {
+    height: 100%;
+  }
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--needle);
+    height: 100%;
+    border: solid transparent;
+    border-width: 0.25rem 0.3125rem 1rem;
+    border-radius: 0.375rem;
+    background: var(--moon-accent) padding-box;
+  }
+
+  &::-moz-range-thumb {
+    box-sizing: border-box;
+    width: var(--needle);
+    height: 100%;
+    border: solid transparent;
+    border-width: 0.25rem 0.3125rem 1rem;
+    border-radius: 0.375rem;
+    background: var(--moon-accent) padding-box;
+  }
+}
