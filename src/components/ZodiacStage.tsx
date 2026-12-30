@@ -13,8 +13,10 @@ import {
 } from '../astronomy/zodiac'
 import { formatAngle } from '../format'
 import type { ChosenSign } from '../modes'
+import { InstrumentFrame, InstrumentTooltip } from './Instrument'
+import { HALF, point, ringPath } from './instrument-geometry'
 import { MoonShape } from './MoonIcon'
-import { HALF, point, ringPath, SCALE, SIGNS, STARS, toChartRadius } from './zodiac-geometry'
+import { SCALE, SIGNS, STARS, toChartRadius } from './zodiac-geometry'
 import {
   ConstellationRing,
   DegreeScale,
@@ -22,7 +24,6 @@ import {
   SeasonRing,
   SignRing,
   StarChart,
-  WheelFrame,
   type WheelTarget,
 } from './ZodiacRings'
 import { ZodiacSymbol } from './ZodiacSymbol'
@@ -70,7 +71,7 @@ export default function ZodiacStage(props: ZodiacStageProps) {
             aria-label={`Zodiac wheel. The Moon is at ecliptic longitude ${formatAngle(moon.longitude)}, the Sun at ${formatAngle(sun.longitude)}.`}
             className="size-full select-none"
           >
-            <WheelFrame />
+            <InstrumentFrame />
             <StarChart year={year} />
             <LitFigure year={year} name={moon.constellation} />
             <ConstellationRing year={year} onTarget={setTarget} />
@@ -212,7 +213,6 @@ interface TooltipProps {
   illumination: number
 }
 
-/** Beside what it describes, on the side of the centre, so that it stays inside the wheel. */
 function Tooltip({ target, positions, year, signs, illumination }: TooltipProps) {
   const describe = (): { longitude: number; radius: number; title: string; lines: string[] } => {
     if (target.kind === 'sign') {
@@ -244,21 +244,5 @@ function Tooltip({ target, positions, year, signs, illumination }: TooltipProps)
     }
   }
   const { longitude, radius, title, lines } = describe()
-  const [x, y] = point(longitude, radius)
-  return (
-    <div
-      aria-hidden="true"
-      style={{
-        left: `${50 + (x / HALF) * 50}%`,
-        top: `${50 + (y / HALF) * 50}%`,
-        translate: `${-50 - (x / HALF) * 50}% ${y < 0 ? '0.375rem' : 'calc(-100% - 0.375rem)'}`,
-      }}
-      className="pointer-events-none absolute z-10 rounded-lg border border-orbit bg-elevated/95 px-3 py-2 text-xs whitespace-nowrap text-primary light-up"
-    >
-      <p className="font-display text-sm font-medium text-highlight">{title}</p>
-      {lines.map((line) => (
-        <p key={line}>{line}</p>
-      ))}
-    </div>
-  )
+  return <InstrumentTooltip at={point(longitude, radius)} title={title} lines={lines} />
 }

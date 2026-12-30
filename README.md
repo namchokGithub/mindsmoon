@@ -70,7 +70,7 @@ Every mode shows the same moment. The calendars, playback and the timeline of th
 - **Orbit:** the angles, the shape of the path and its tilt are calculated. The Earth and the Moon are drawn 10 times too large for the distance between them, and the Sun is only a direction. The Sun always stays on the right. The clouds are one fixed example, not the weather of the date.
 - **Zodiac:** the tropical signs are twelve equal parts of the ecliptic, counted from the March equinox. The constellations follow the official boundaries of the International Astronomical Union, so the two do not match. The ring marks where the ecliptic crosses each boundary. Inside the rings is a chart around the north pole of the ecliptic, with the traditional star figures at the real places of their stars and the Moon at its real latitude. The Sun and the Moon are drawn larger than they are. Positions are seen from the centre of the Earth.
 - **Surface:** a selection of landforms and landing sites. Even light replaces sunlight unless you switch it back.
-- **Eclipse:** the shadow, the Moon and its path are to scale, seen from the centre of the Earth. The small drawing of the Sun, Earth and Moon is a schematic. The copper colour of a total eclipse is not predicted.
+- **Eclipse:** the shadow, the Moon and its path are to scale, seen from the centre of the Earth. The small drawing of the Sun, Earth and Moon is a schematic. The contacts P1 to P4 are marked on the calculated path, and playback runs through the eclipse at 16 minutes a second. The colours of the shadows, the brightness of the Moon and the copper red of a total eclipse are illustrations, and the page says so.
 
 The Learn panel explains the Moon in five topics, each with an animated drawing, its sources and a way into the matching mode. Zodiac mode and the Astrology part of that panel also describe what astrology says about the signs. This is traditional belief, not science, and is labelled so. One switch turns off the signs and everything about astrology.
 
@@ -119,6 +119,7 @@ Thai lunar dates come from a table of year types, not from the astronomical phas
 | Ecliptic longitude of the Sun on the same dates                 | JPL Horizons                                                               | 0.01°                          |
 | Constellations behind both on the same dates                    | JPL Horizons                                                               | Same constellation             |
 | Tilt and node of the Moon's orbit on 13 dates                   | JPL Horizons                                                               | 0.02° and 0.2°                 |
+| Lean of the Moon in the sky at 4 eclipses                       | JPL Horizons                                                               | 0.05°                          |
 | Depth of all 235 lunar eclipses in the umbra                    | NASA eclipse catalog                                                       | 0.01 Moon widths               |
 | Lengths of the eclipses, apart from grazing ones                | NASA eclipse catalog                                                       | 5 minutes, 3 in the umbra      |
 | Contact times of four eclipses from 2025 to 2027                | NASA eclipse catalog                                                       | 2 minutes                      |

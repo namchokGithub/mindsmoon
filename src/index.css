@@ -69,10 +69,13 @@
   --moon-surface: #11141d;
   --moon-elevated: #191d29;
   --moon-border: #282d3a;
-  /* For the zodiac wheel: the Sun, what is selected on it, and its engraved lines. */
+  /* For the zodiac wheel and the eclipse: the Sun or the greatest eclipse, what is selected, and engraved lines. */
   --moon-solar: #dcc38c;
   --moon-celestial: #aab7ff;
   --moon-orbit: #343b4a;
+  /* For the eclipse: the two shadows. */
+  --moon-penumbra: #8ba8c7;
+  --moon-umbra: #c98282;
 
   /* The shared picture reads the first two as well. */
   --moon-font-display: 'Space Grotesk', 'Space Grotesk Fallback', 'Noto Sans Thai', system-ui, sans-serif;
@@ -93,6 +96,8 @@
   --color-solar: var(--moon-solar);
   --color-celestial: var(--moon-celestial);
   --color-orbit: var(--moon-orbit);
+  --color-penumbra: var(--moon-penumbra);
+  --color-umbra: var(--moon-umbra);
   --font-sans: var(--moon-font-body);
   --font-display: var(--moon-font-display);
 

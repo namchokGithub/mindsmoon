@@ -1,148 +1,200 @@
 import * as m from 'motion/react-m'
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
-import { chooseEclipse, getShadowView, isDuring, stageAt, type LunarEclipse, type ShadowView } from '../astronomy/eclipse'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
+import {
+  chooseEclipse,
+  getEclipsePath,
+  getNorthAngle,
+  getShadowView,
+  isDuring,
+  stageAt,
+  type Contact,
+  type LunarEclipse,
+} from '../astronomy/eclipse'
+import { getMoonOrientation } from '../astronomy/moon'
 import { describeEclipse, formatInstantDate, formatInstantTime } from '../format'
+import { drawDisc, loadSurface } from '../moon-disc'
+import { toViewFrame } from '../viewer/view-frame'
 import { IconButton, ICONS, TextButton } from './controls'
-import { MoonShape } from './MoonIcon'
-
-/** Units of the drawing for each degree of sky. */
-const SCALE = 100
-const HALF_WIDTH = 190
-
-const toPlace = ({ east, north }: ShadowView) => ({ x: -east * SCALE, y: -north * SCALE })
+import { CONTACTS } from './eclipse-contacts'
+import {
+  ContactPoints,
+  DirectionScale,
+  placeContacts,
+  ShadedMoon,
+  Shadows,
+  Trajectory,
+  type ContactPlace,
+} from './EclipseChart'
+import { InstrumentFrame, InstrumentTooltip } from './Instrument'
+import { HALF } from './instrument-geometry'
+import { useEclipseClock } from './use-eclipse-clock'
 
 interface EclipseStageProps {
   moment: Date
+  /** Seconds between playback steps of the page, or zero while paused. */
+  glideSeconds: number
   onMoment: (moment: Date) => void
 }
 
+const describeContact = ({ kind, time }: Contact) => `${CONTACTS[kind].code}, ${CONTACTS[kind].name}, ${formatInstantTime(time)}`
+
 /** The Earth's shadow at the distance of the Moon, to scale, with the Moon's calculated path across it. */
-export default function EclipseStage({ moment, onMoment }: EclipseStageProps) {
-  const id = useId()
+export default function EclipseStage({ moment, glideSeconds, onMoment }: EclipseStageProps) {
   const { shown, previous, next } = chooseEclipse(moment)
-  const during = isDuring(shown, moment)
-  const stage = stageAt(shown, moment)
-  const peak = getShadowView(shown.peak)
-  const now = during ? getShadowView(moment) : peak
-  const moon = toPlace(now)
-  const moonRadius = now.moonRadius * SCALE
-  const umbra = now.umbraRadius * SCALE
-  const penumbra = now.penumbraRadius * SCALE
-  const contacts = shown.contacts.map((contact) => ({ ...contact, ...toPlace(getShadowView(contact.time)) }))
+  const { now, playing, togglePlaying, moveTo } = useEclipseClock(shown, moment, glideSeconds, onMoment)
+  const [target, setTarget] = useState<ContactPlace | null>(null)
+  const time = new Date(now)
+  const during = isDuring(shown, time)
+  const stage = during ? stageAt(shown, time) : null
+  const view = getShadowView(during ? time : shown.peak)
+  const path = useMemo(() => getEclipsePath(shown), [shown])
+  const contacts = useMemo(() => placeContacts(shown), [shown])
+  const picture = useFullMoon(shown.peak)
   /** The button that opens an eclipse gives way to the track, which then takes its focus. */
   const focusTrack = useRef(false)
-  const first = contacts[0]!
-  const last = contacts.at(-1)!
+  const seek = useCallback((contact: Date) => onMoment(contact), [onMoment])
 
   return (
     <div className="relative flex flex-col items-center pt-10 [grid-area:stage]">
       <div className="@container-size grid w-full flex-1 place-items-center">
-        <m.svg
-          viewBox={`${-HALF_WIDTH} ${-HALF_WIDTH} ${2 * HALF_WIDTH} ${2 * HALF_WIDTH}`}
+        <m.div
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5 }}
-          role="img"
-          aria-label={`${describeEclipse(shown.type)} of ${formatInstantDate(shown.peak)}. ${
-            during ? `${stage} stage at ${formatInstantTime(moment)}.` : 'Shown at its greatest.'
-          }`}
-          className="w-[100cqmin] rounded-full bg-background/85"
+          className="relative aspect-square w-[100cqmin]"
         >
-          <defs>
-            <clipPath id={`${id}-moon`}>
-              <circle cx={moon.x} cy={moon.y} r={moonRadius} />
-            </clipPath>
-            {/* Sunlight fades from the outer edge of the penumbra to nothing at the umbra. */}
-            <radialGradient id={`${id}-penumbra`} gradientUnits="userSpaceOnUse" cx="0" cy="0" r={penumbra}>
-              <stop offset={umbra / penumbra} stopColor="black" stopOpacity="0.75" />
-              <stop offset="1" stopColor="black" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-
-          <circle r={penumbra} className="fill-surface stroke-secondary" strokeWidth="1" strokeDasharray="4 3" />
-          <circle r={umbra} className="fill-elevated stroke-primary" strokeWidth="1.25" />
-          <path d="M-4 0h8M0-4v8" className="stroke-secondary" strokeWidth="1" />
-          <g className="fill-primary text-figure" textAnchor="middle">
-            <text y={(peak.north > 0 ? 1 : -1) * (umbra - 16) + 4}>Umbra</text>
-            <text y={(peak.north > 0 ? 1 : -1) * (penumbra - 16) + 4}>Penumbra</text>
-          </g>
-
-          <line x1={first.x} y1={first.y} x2={last.x} y2={last.y} className="stroke-secondary" strokeWidth="1" />
-          {contacts.map(({ kind, x, y }) => (
-            <circle key={kind} cx={x} cy={y} r={moonRadius} className="fill-none stroke-secondary/60" strokeWidth="1" />
-          ))}
-
-          <g opacity={during ? 1 : 0.55}>
-            <g transform={`translate(${moon.x} ${moon.y}) scale(${moonRadius / 50})`}>
-              <MoonShape illumination={1} waxing textured />
-            </g>
-            <g clipPath={`url(#${id}-moon)`}>
-              <circle r={penumbra} fill={`url(#${id}-penumbra)`} />
-              <circle r={umbra} fill="black" fillOpacity="0.3" />
-            </g>
-            <circle
-              cx={moon.x}
-              cy={moon.y}
-              r={moonRadius}
-              className={`fill-none ${during ? 'stroke-accent' : 'stroke-primary'}`}
-              strokeWidth="1.5"
+          <svg
+            viewBox={`${-HALF} ${-HALF} ${2 * HALF} ${2 * HALF}`}
+            role="group"
+            aria-label={`${describeEclipse(shown.type)} of ${formatInstantDate(shown.peak)}. ${
+              during ? `${stage} stage at ${formatInstantTime(moment)}.` : 'Shown at its greatest.'
+            }`}
+            className="size-full select-none"
+          >
+            <InstrumentFrame />
+            <DirectionScale />
+            <Shadows eclipse={shown} stage={stage} />
+            <Trajectory path={path} now={during ? now : null} view={view} />
+            <ContactPoints contacts={contacts} describe={describeContact} onSeek={seek} onTarget={setTarget} />
+            <ShadedMoon view={view} picture={picture} faint={!during} />
+          </svg>
+          {target && (
+            <InstrumentTooltip
+              at={[target.labelX, target.labelY + (target.labelY < 0 ? 10 : -10)]}
+              title={`${CONTACTS[target.kind].code}, ${CONTACTS[target.kind].name}`}
+              lines={[`${formatInstantDate(target.time)}, ${formatInstantTime(target.time)}`, 'Calculated. Click to go there']}
             />
-          </g>
-
-          <g className="fill-secondary text-figure-sm" textAnchor="middle" aria-hidden="true">
-            <text y={-HALF_WIDTH + 12}>N</text>
-            <text x={-HALF_WIDTH + 8} y="4">E</text>
-            <text x={HALF_WIDTH - 8} y="4">W</text>
-          </g>
-        </m.svg>
+          )}
+        </m.div>
       </div>
-      <div className="flex w-full max-w-lg items-center gap-1 rounded-full bg-background/85">
-        <IconButton label="Previous eclipse" icon={ICONS.previous} disabled={!previous} onClick={() => previous && onMoment(previous)} />
+      <div className="z-1 flex h-9 items-center text-sm text-primary">
         {during ? (
-          <EclipseTrack eclipse={shown} moment={moment} takeFocus={focusTrack} onMoment={onMoment} />
+          <p>
+            <span className="font-medium text-highlight">{stage} stage</span>, {formatInstantTime(time)}
+            {stage === 'Total' && <span className="text-secondary">. Red is approximate</span>}
+          </p>
         ) : (
-          <div className="flex min-w-0 flex-1 justify-center">
-            <TextButton 
-              onClick={() => {
-                focusTrack.current = true
-                onMoment(shown.peak)
-              }}
-            >
-              Go to {formatInstantDate(shown.peak)}</TextButton>
-          </div>
+          <TextButton
+            onClick={() => {
+              focusTrack.current = true
+              onMoment(shown.peak)
+            }}
+          >
+            Go to {formatInstantDate(shown.peak)}
+          </TextButton>
         )}
-        <IconButton label="Next eclipse" icon={ICONS.next} disabled={!next} onClick={() => next && onMoment(next)} />
+      </div>
+      <div className="flex w-full max-w-xl items-center rounded-full bg-background/85">
+        <IconButton label="Previous eclipse" icon={ICONS.previous} disabled={!previous} onClick={() => previous && onMoment(previous)} />
+        <button
+          type="button"
+          data-keeps-space=""
+          aria-label={playing ? 'Pause the eclipse' : 'Play the eclipse'}
+          onClick={togglePlaying}
+          className="tooltip grid size-9 shrink-0 place-items-center rounded-full text-primary transition-colors hover:bg-elevated hover:text-highlight"
+        >
+          <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-current" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={playing ? ICONS.pause : ICONS.play} />
+          </svg>
+        </button>
+        <EclipseTrack eclipse={shown} now={now} takeFocus={focusTrack} onMove={moveTo} />
+        <div className="text-solar *:text-current">
+          <IconButton label="Greatest eclipse" icon={ICONS.greatest} onClick={() => onMoment(shown.peak)} />
+        </div>
+        <IconButton label="Next eclipse" icon={ICONS.next} tooltipEnd disabled={!next} onClick={() => next && onMoment(next)} />
       </div>
     </div>
   )
+}
+
+/** Enough for the size of the Moon in the drawing on a sharp screen. */
+const PIXELS = 256
+
+/** The full Moon as it leans in the sky on that night, or null until the surface has loaded. Drawn once for each eclipse. */
+function useFullMoon(peak: Date): string | null {
+  const [picture, setPicture] = useState<string | null>(null)
+  const time = peak.getTime()
+  useEffect(() => {
+    let current = true
+    let address: string | null = null
+    loadSurface().then(
+      (surface) => {
+        if (!current) return
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = PIXELS
+        const context = canvas.getContext('2d')!
+        const image = context.createImageData(PIXELS, PIXELS)
+        const instant = new Date(time)
+        // Lit from the front. The shadow is laid over it.
+        const frame = { ...toViewFrame(getMoonOrientation(instant)), sunAzimuth: 0, sunElevation: 0 }
+        drawDisc(image.data, PIXELS, surface, { ...frame, roll: (-getNorthAngle(instant) * Math.PI) / 180 })
+        context.putImageData(image, 0, 0)
+        canvas.toBlob((blob) => {
+          if (!current || !blob) return
+          address = URL.createObjectURL(blob)
+          setPicture(address)
+        })
+      },
+      // The simple drawing stays.
+      () => {},
+    )
+    return () => {
+      current = false
+      if (address) URL.revokeObjectURL(address)
+      setPicture(null)
+    }
+  }, [time])
+  return picture
 }
 
 const MINUTE = 60_000
 
 interface EclipseTrackProps {
   eclipse: LunarEclipse
-  moment: Date
+  now: number
   /** Set when the track replaces the button that had the focus. */
   takeFocus: RefObject<boolean>
-  onMoment: (moment: Date) => void
+  onMove: (time: number) => void
 }
 
-/** Moves through one eclipse, minute by minute. The band shows how deep each stage is. */
-function EclipseTrack({ eclipse, moment, takeFocus, onMoment }: EclipseTrackProps) {
+/** Moves through one eclipse, minute by minute. The band shows how deep each stage is, the lines are the contacts. */
+function EclipseTrack({ eclipse, now, takeFocus, onMove }: EclipseTrackProps) {
   const slider = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (takeFocus.current) slider.current!.focus()
-    takeFocus.current = false
-  }, [takeFocus])
   const track = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState(false)
   const start = eclipse.contacts[0]!.time.getTime()
   const end = eclipse.contacts.at(-1)!.time.getTime()
-  const position = (time: Date) => ((time.getTime() - start) / (end - start)) * 100
+  const during = now >= start && now <= end
+  const position = (time: number) => ((time - start) / (end - start)) * 100
+  useEffect(() => {
+    if (!during || !takeFocus.current) return
+    slider.current!.focus()
+    takeFocus.current = false
+  }, [during, takeFocus])
 
   const moveTo = (time: number) => {
     const next = Math.min(Math.max(time, start), end)
-    if (next !== moment.getTime()) onMoment(new Date(next))
+    if (next !== now) onMove(next)
   }
   const moveToPointer = (event: PointerEvent) => {
     const { left, width } = track.current!.getBoundingClientRect()
@@ -150,7 +202,6 @@ function EclipseTrack({ eclipse, moment, takeFocus, onMoment }: EclipseTrackProp
   }
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return
-    const now = moment.getTime()
     const targets: Record<string, number> = {
       ArrowLeft: now - MINUTE,
       ArrowDown: now - MINUTE,
@@ -166,7 +217,8 @@ function EclipseTrack({ eclipse, moment, takeFocus, onMoment }: EclipseTrackProp
     event.preventDefault()
     moveTo(target)
   }
-  const stage = stageAt(eclipse, moment)
+  const instant = new Date(now)
+  const stage = during ? stageAt(eclipse, instant) : null
 
   return (
     <div
@@ -176,8 +228,8 @@ function EclipseTrack({ eclipse, moment, takeFocus, onMoment }: EclipseTrackProp
       aria-label="Time in the eclipse"
       aria-valuemin={0}
       aria-valuemax={Math.round((end - start) / MINUTE)}
-      aria-valuenow={Math.round((moment.getTime() - start) / MINUTE)}
-      aria-valuetext={`${formatInstantTime(moment)}, ${stage?.toLowerCase()}`}
+      aria-valuenow={Math.round((Math.min(Math.max(now, start), end) - start) / MINUTE)}
+      aria-valuetext={stage ? `${formatInstantTime(instant)}, ${stage.toLowerCase()}` : 'Outside the eclipse'}
       onKeyDown={onKeyDown}
       onPointerDown={(event) => {
         if (event.button !== 0) return
@@ -189,32 +241,42 @@ function EclipseTrack({ eclipse, moment, takeFocus, onMoment }: EclipseTrackProp
         if (event.currentTarget.hasPointerCapture(event.pointerId)) moveToPointer(event)
       }}
       onLostPointerCapture={() => setDragging(false)}
-      className="group relative h-11 min-w-0 flex-1 cursor-ew-resize touch-pan-y rounded-md px-2 select-none"
+      className="group relative h-11 min-w-0 flex-1 cursor-ew-resize touch-pan-y rounded-md px-3 select-none"
     >
       <div ref={track} className="relative h-full">
         {(['penumbral', 'partial', 'total'] as const).map((name, i) => {
           const begins = eclipse.contacts.find(({ kind }) => kind === `${name}-begins`)
           const ends = eclipse.contacts.find(({ kind }) => kind === `${name}-ends`)
           if (!begins || !ends) return null
+          const [from, to] = [position(begins.time.getTime()), position(ends.time.getTime())]
           return (
             <span
               key={name}
-              style={{ left: `${position(begins.time)}%`, width: `${position(ends.time) - position(begins.time)}%` }}
-              className={`absolute top-5 h-1.5 rounded-full ${['bg-border', 'bg-secondary', 'bg-highlight'][i]}`}
+              style={{ left: `${from}%`, width: `${to - from}%` }}
+              className={`absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full ${['bg-penumbra/35', 'bg-umbra/50', 'bg-umbra'][i]}`}
             />
           )
         })}
-        <span
-          aria-hidden="true"
-          style={{ left: `${position(moment)}%` }}
-          className="absolute top-2.5 h-6 w-0.5 -translate-x-1/2 rounded-full bg-accent transition-[width] group-hover:w-1"
-        >
+        {eclipse.contacts.map(({ kind, time }) => (
           <span
-            className={`absolute bottom-full left-1/2 mb-1 -translate-x-1/2 rounded-md bg-elevated px-2 py-1 text-sm font-medium text-highlight group-focus-visible:block ${dragging ? '' : 'hidden'}`}
+            key={kind}
+            style={{ left: `${position(time.getTime())}%` }}
+            className={`absolute top-1/2 w-px -translate-1/2 ${kind === 'greatest' ? 'h-5 bg-solar' : 'h-3.5 bg-secondary'}`}
+          />
+        ))}
+        {during && (
+          <span
+            aria-hidden="true"
+            style={{ left: `${position(now)}%` }}
+            className="absolute top-2.5 h-6 w-0.5 -translate-x-1/2 rounded-full bg-accent transition-[width] group-hover:w-1"
           >
-            {formatInstantTime(moment)}
+            <span
+              className={`absolute bottom-full left-1/2 mb-1 -translate-x-1/2 rounded-md bg-elevated px-2 py-1 text-sm font-medium text-highlight group-focus-visible:block ${dragging ? '' : 'hidden'}`}
+            >
+              {formatInstantTime(instant)}
+            </span>
           </span>
-        </span>
+        )}
       </div>
     </div>
   )

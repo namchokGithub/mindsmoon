@@ -1,24 +1,16 @@
 import { useId } from 'react'
-import { chooseEclipse, isDuring, stageAt, type ContactKind } from '../astronomy/eclipse'
+import { chooseEclipse, isDuring, stageAt } from '../astronomy/eclipse'
 import { getSkyPosition } from '../astronomy/observer'
 import { describeEclipse, formatDuration, formatInstantDate, formatInstantTime } from '../format'
 import type { Place } from '../places'
+import { CONTACTS } from './eclipse-contacts'
+import { ContactMark } from './EclipseChart'
 import { Fact, Facts } from './Fact'
-
-const CONTACT_NAMES: Record<ContactKind, string> = {
-  'penumbral-begins': 'Enters the penumbra',
-  'partial-begins': 'Partial begins',
-  'total-begins': 'Total begins',
-  greatest: 'Greatest eclipse',
-  'total-ends': 'Total ends',
-  'partial-ends': 'Partial ends',
-  'penumbral-ends': 'Leaves the penumbra',
-}
 
 const EXPLANATIONS = {
   penumbral: 'The Moon crosses only the penumbra, where the Earth hides part of the Sun. It dims so little that many people notice nothing.',
   partial: 'Part of the Moon crosses the umbra, where the Earth hides all of the Sun. That part goes dark.',
-  total: 'The whole Moon crosses the umbra. Light bent through the Earth’s air often turns it copper red. The app does not predict that colour, so the Moon stays grey here.',
+  total: 'The whole Moon crosses the umbra. Light bent through the Earth’s air often turns it copper red. That colour depends on the air on the day and cannot be calculated, so the red here is only an illustration.',
 }
 
 interface EclipsePanelProps {
@@ -42,15 +34,21 @@ export default function EclipsePanel({ moment, place, onMoment }: EclipsePanelPr
       <ol aria-label="Calculated times" className="-mx-2 mb-3">
         {shown.contacts.map(({ kind, time }) => {
           const current = time.getTime() === moment.getTime()
+          const ahead = during && time > moment
+          const color = kind === 'greatest' ? 'text-solar' : kind.startsWith('penumbral') ? 'text-penumbra' : 'text-umbra'
           return (
             <li key={kind}>
               <button
                 type="button"
                 aria-current={current || undefined}
                 onClick={() => onMoment(time)}
-                className={`flex h-8 w-full items-center rounded-lg px-2 text-sm text-primary transition-colors hover:bg-elevated hover:text-highlight ${current ? 'ring-2 ring-accent' : ''}`}
+                className={`flex h-8 w-full items-center gap-2 rounded-lg px-2 text-sm transition-colors hover:bg-elevated hover:text-highlight ${ahead ? 'text-secondary' : 'text-primary'} ${current ? 'ring-2 ring-accent' : ''}`}
               >
-                {CONTACT_NAMES[kind]}
+                <svg viewBox="-6 -6 12 12" aria-hidden="true" className={`size-3 shrink-0 ${color}`}>
+                  <ContactMark kind={kind} />
+                </svg>
+                <span className={`w-8 text-left type-stat ${color}`}>{CONTACTS[kind].code}</span>
+                {CONTACTS[kind].name}
                 <span className="ml-auto text-secondary">{formatInstantTime(time)}</span>
               </button>
             </li>
@@ -71,13 +69,32 @@ export default function EclipsePanel({ moment, place, onMoment }: EclipsePanelPr
         )}
       </Facts>
       <p className="mt-3 text-sm text-primary">{EXPLANATIONS[shown.type]}</p>
+      <Legend total={minutes.total > 0} />
       <ShadowSchematic />
       <p className="mt-3 text-xs text-secondary">
-        The large drawing is calculated and to scale: the shadow, the Moon and its path as seen from the centre of the
-        Earth, with north up. Times are predictions, good to about two minutes. When the Moon only grazes a shadow, they can be off by several more.
+        The scale around the drawing counts position angles from north through east. Times are predictions, good to about two minutes. When the Moon only grazes a shadow, they can be off by several more.
       </p>
     </>
   )
+}
+
+/** What is calculated in the drawing, and what only illustrates it. */
+function Legend({ total }: { total: boolean }) {
+  return (
+    <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-xs text-secondary">
+      <dt className="font-medium text-primary">Calculated</dt>
+      <dd>
+        To scale, as seen from the centre of the Earth with north up: <Swatch className="bg-penumbra" /> penumbra,{' '}
+        <Swatch className="bg-umbra" /> umbra, <Swatch className="bg-primary" /> the Moon and its path, and all contacts.
+      </dd>
+      <dt className="font-medium text-primary">Approximate</dt>
+      <dd>The colours of the two shadows and how bright the Moon looks{total ? ', with its red light in the umbra' : ''}.</dd>
+    </dl>
+  )
+}
+
+function Swatch({ className }: { className: string }) {
+  return <span aria-hidden="true" className={`inline-block size-2 rounded-full ${className}`} />
 }
 
 /** Why there are two shadows. Sizes and distances are invented, and the caption says so. */

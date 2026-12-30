@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { chooseEclipse, getEclipse, getShadowView, isDuring, stageAt } from './eclipse'
+import { chooseEclipse, getEclipse, getEclipsePath, getNorthAngle, getShadowView, isDuring, stageAt, sunlightShare } from './eclipse'
 import { getYearEvents } from './events'
 import reference from './reference-exploration.json'
 
@@ -85,4 +85,28 @@ it('chooses the eclipse in progress, then the next, and stops at the ends of the
   expect(last.next).toBeNull()
   expect(last.shown.peak).toEqual(peaks.at(-1))
   expect(last.previous).toEqual(peaks.at(-1))
+})
+
+it('tilts the Moon as JPL Horizons does', () => {
+  for (const [time, angle] of reference.horizonsNorthAngle as [string, number][]) {
+    expect(Math.abs(getNorthAngle(new Date(time)) - angle), time).toBeLessThan(0.05)
+  }
+})
+
+it('traces the Moon from the first contact to the last', () => {
+  const eclipse = getEclipse(peaks.find((time) => time.toISOString().startsWith('2026-03-03'))!)
+  const path = getEclipsePath(eclipse)
+  const [first, last] = [path[0]!, path.at(-1)!]
+  expect([first.time, last.time]).toEqual([eclipse.contacts[0]!.time.getTime(), eclipse.contacts.at(-1)!.time.getTime()])
+  // The first and last contacts are where the edge of the Moon touches the penumbra.
+  for (const { time, east, north } of [first, last]) {
+    const { moonRadius, penumbraRadius } = getShadowView(new Date(time))
+    expect(Math.hypot(east, north)).toBeCloseTo(moonRadius + penumbraRadius, 1)
+  }
+})
+
+it('dims the Sun evenly through the penumbra', () => {
+  expect(sunlightShare(0)).toBeCloseTo(1, 9)
+  expect(sunlightShare(0.5)).toBeCloseTo(0.5, 9)
+  expect(sunlightShare(1)).toBeCloseTo(0, 9)
 })

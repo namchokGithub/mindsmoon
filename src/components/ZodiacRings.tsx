@@ -1,4 +1,4 @@
-import { memo, useId, type KeyboardEvent, type ReactNode } from 'react'
+import { memo, type KeyboardEvent } from 'react'
 import {
   getConstellationFigures,
   getEclipticConstellations,
@@ -6,21 +6,9 @@ import {
   TROPICAL_SIGNS,
   type SignName,
 } from '../astronomy/zodiac'
-import {
-  CENTRE,
-  chartPath,
-  FRAME,
-  point,
-  ringPath,
-  SCALE,
-  SIGNS,
-  spokePath,
-  STARS,
-  textArc,
-  textTurn,
-  toChartRadius,
-  wavePath,
-} from './zodiac-geometry'
+import { ArcText } from './Instrument'
+import { point, ringPath, spokePath, textTurn, ticksPath, translate } from './instrument-geometry'
+import { CENTRE, chartPath, SCALE, SIGNS, STARS, toChartRadius } from './zodiac-geometry'
 import { ZodiacSymbol } from './ZodiacSymbol'
 
 /** What the pointer or the keyboard is on. */
@@ -30,44 +18,6 @@ export type WheelTarget =
   | { readonly kind: 'moon' | 'sun' }
 
 type OnTarget = (target: WheelTarget | null) => void
-
-interface ArcTextProps {
-  longitude: number
-  radius: number
-  size: number
-  className?: string
-  children: ReactNode
-}
-
-function ArcText({ longitude, radius, size, className, children }: ArcTextProps) {
-  const id = useId()
-  return (
-    <>
-      <path id={id} d={textArc(longitude, radius, size)} fill="none" />
-      {/* Ligatures would close the gaps that the letter spacing opens. */}
-      <text className={className} textAnchor="middle" style={{ fontVariantLigatures: 'none' }}>
-        <textPath href={`#${id}`} startOffset="50%">
-          {children}
-        </textPath>
-      </text>
-    </>
-  )
-}
-
-const translate = ([x, y]: readonly [number, number]) => `translate(${x.toFixed(2)} ${y.toFixed(2)})`
-
-/** An engraved edge. A braid and not a row of marks, which would read as another scale. */
-const BRAID = [0, 0.5].map((phase) => wavePath((FRAME.outer + FRAME.inner) / 2, 3, 90, phase)).join('')
-
-export const WheelFrame = memo(function WheelFrame() {
-  return (
-    <g className="fill-none stroke-orbit" strokeWidth="0.75">
-      <circle r={FRAME.outer} className="fill-background/85 stroke-secondary/70" />
-      <circle r={FRAME.inner} />
-      <path d={BRAID} strokeWidth="0.6" />
-    </g>
-  )
-})
 
 interface SignRingProps {
   /** The sign shown in the centre. */
@@ -145,12 +95,11 @@ export const SeasonRing = memo(function SeasonRing() {
   )
 })
 
-const ticks = (every: number, length: number, skip: number) =>
-  Array.from({ length: 360 / every }, (_, i) => i * every)
-    .filter((degree) => degree % skip !== 0)
-    .map((degree) => spokePath(degree, SCALE.outer, SCALE.outer - length))
-    .join('')
-const TICKS = { one: ticks(1, 2.5, 5), five: ticks(5, 4, 10), ten: ticks(10, 6, 361) + spokePath(0, SCALE.outer, SCALE.outer - 6) }
+const TICKS = {
+  one: ticksPath(1, SCALE.outer, SCALE.outer - 2.5, 5),
+  five: ticksPath(5, SCALE.outer, SCALE.outer - 4, 10),
+  ten: ticksPath(10, SCALE.outer, SCALE.outer - 6),
+}
 
 /** Every degree of ecliptic longitude, between the two rings that it measures. */
 export const DegreeScale = memo(function DegreeScale() {

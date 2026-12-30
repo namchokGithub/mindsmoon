@@ -218,7 +218,9 @@ export function App() {
         'button, [role="button"]',
       );
       if (button) {
-        // Space presses a button reached with the keyboard. One that was only clicked gives it up.
+        // Space presses a button reached with the keyboard. One that was only clicked gives it up,
+        // apart from another play button.
+        if (button.dataset.keepsSpace !== undefined) return;
         if (!clicked || button.ariaExpanded === "true") return;
         button.blur();
       }
@@ -258,7 +260,11 @@ export function App() {
         onChoose={setSign}
       />
     ),
-    eclipse: () => <EclipseStage moment={moment} onMoment={show} />,
+    eclipse: () => <EclipseStage
+        moment={moment}
+        glideSeconds={glideSeconds}
+        onMoment={show}
+      />,
   };
   const panels: Record<Exclude<Mode, "moon">, () => ReactNode> = {
     orbit: () => <OrbitPanel moment={moment} phase={phase} state={state} />,

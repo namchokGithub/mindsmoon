@@ -5,6 +5,7 @@ import {
   KM_PER_AU,
   RotateVector,
   Rotation_EQJ_EQD,
+  RotationAxis,
   SearchLunarEclipse,
   type Vector,
 } from 'astronomy-engine'
@@ -54,6 +55,27 @@ export function getShadowView(instant: Date): ShadowView {
     umbraRadius: angle(umbra),
     penumbraRadius: angle(penumbra),
   }
+}
+
+/** How far the north pole of the Moon leans from north in the sky toward the east, in degrees. */
+export function getNorthAngle(instant: Date): number {
+  const toEquatorOfDate = Rotation_EQJ_EQD(instant)
+  const moon = RotateVector(toEquatorOfDate, GeoMoon(instant))
+  const pole = RotateVector(toEquatorOfDate, RotationAxis(Body.Moon, instant).north)
+  const across = Math.hypot(moon.x, moon.y)
+  const distance = moon.Length()
+  const east = (pole.y * moon.x - pole.x * moon.y) / across
+  const north = pole.z * (across / distance) - ((pole.x * moon.x + pole.y * moon.y) / across) * (moon.z / distance)
+  return Math.atan2(east, north) * DEGREES
+}
+
+/**
+ * The share of the Sun that a place in the penumbra still sees. `depth` runs from 0 at the outer edge
+ * to 1 at the umbra. The edge of the Earth counts as straight, because it is far wider than the Sun.
+ */
+export function sunlightShare(depth: number): number {
+  const edge = 2 * Math.min(Math.max(depth, 0), 1) - 1
+  return (Math.acos(edge) - edge * Math.sqrt(1 - edge * edge)) / Math.PI
 }
 
 /** The share of the Moon's diameter inside a shadow. Negative while the Moon is clear of it. */
@@ -125,6 +147,25 @@ const endOf = ({ contacts }: LunarEclipse) => contacts.at(-1)!.time
 
 export const isDuring = (eclipse: LunarEclipse, instant: Date) =>
   instant >= startOf(eclipse) && instant <= endOf(eclipse)
+
+export interface PathPoint {
+  readonly time: number
+  readonly east: number
+  readonly north: number
+}
+
+const PATH_MINUTES = 10
+
+/** Calculated places of the Moon through the eclipse, evenly spaced in time. */
+export function getEclipsePath(eclipse: LunarEclipse): readonly PathPoint[] {
+  const [start, end] = [startOf(eclipse).getTime(), endOf(eclipse).getTime()]
+  const steps = Math.ceil((end - start) / (PATH_MINUTES * MS_PER_MINUTE))
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const time = start + ((end - start) * i) / steps
+    const { east, north } = getShadowView(new Date(time))
+    return { time, east, north }
+  })
+}
 
 export type EclipseStage = 'Penumbral' | 'Partial' | 'Total'
 
