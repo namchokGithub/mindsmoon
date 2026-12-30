@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy", "pillow", "tifffile", "imagecodecs"]
 # ///
-"""Rebuild src/assets/moon-*.webp from the NASA SVS CGI Moon Kit, and earth-1k.webp from NASA Blue Marble.
+"""Rebuild the src/assets/moon-* textures from the NASA SVS CGI Moon Kit, and earth-1k.webp from NASA Blue Marble.
 
     uv run scripts/build-textures.py <download-dir>
 
@@ -81,7 +81,9 @@ def near_side_disc(color: Image.Image, size: int) -> Image.Image:
 
 def save(image: Image.Image, name: str, quality: int) -> None:
     path = OUT / name
-    image.save(path, quality=quality, method=6)
+    # Normals keep their slopes in the colour channels, so those stay at full resolution.
+    options = {"speed": 4, "subsampling": "4:4:4" if "normal" in name else "4:2:0"} if path.suffix == ".avif" else {"method": 6}
+    image.save(path, quality=quality, **options)
     print(f"{name}: {image.width}x{image.height}, {path.stat().st_size / 1024:.0f} KiB")
 
 
@@ -91,10 +93,11 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     color = color_map(source(directory, COLOR))
     elevation = source(directory, ELEVATION)
-    save(color, "moon-color-4k.webp", 80)
-    save(color.resize((2048, 1024), Image.Resampling.LANCZOS), "moon-color-2k.webp", 82)
-    save(normal_map(elevation, 4096), "moon-normal-4k.webp", 82)
-    save(normal_map(elevation, 2048), "moon-normal-2k.webp", 88)
+    save(color, "moon-color-4k.avif", 60)
+    save(color.resize((2048, 1024), Image.Resampling.LANCZOS), "moon-color-2k.avif", 60)
+    save(color.resize((512, 256), Image.Resampling.LANCZOS), "moon-color-512.webp", 76)
+    save(normal_map(elevation, 4096), "moon-normal-4k.avif", 58)
+    save(normal_map(elevation, 2048), "moon-normal-2k.avif", 60)
     save(near_side_disc(color, 96), "moon-face.webp", 80)
     earth = Image.open(download(directory, EARTH)).convert("RGB")
     save(earth.resize((1024, 512), Image.Resampling.LANCZOS), "earth-1k.webp", 80)

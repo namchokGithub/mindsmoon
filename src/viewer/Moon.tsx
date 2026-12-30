@@ -1,8 +1,8 @@
-import { useTexture } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { MathUtils, ShaderMaterial, SRGBColorSpace, Vector3, type Camera, type Group, type Texture } from 'three'
+import { DataTexture, MathUtils, ShaderMaterial, SRGBColorSpace, Texture, Vector3, type Camera, type Group } from 'three'
 import { easeStep } from './camera-moves'
+import type { MoonSurface } from './moon-textures'
 import type { ViewFrame } from './view-frame'
 
 const vertexShader = /* glsl */ `
@@ -24,6 +24,9 @@ const vertexShader = /* glsl */ `
 const fragmentShader = /* glsl */ `
   uniform sampler2D colorMap;
   uniform sampler2D normalMap;
+  uniform sampler2D nextColorMap;
+  uniform sampler2D nextNormalMap;
+  uniform float blend;
   uniform vec3 sunDirection;
 
   varying vec2 vUv;
@@ -40,10 +43,8 @@ const fragmentShader = /* glsl */ `
     vec3 smoothNormal = normalize(vNormal);
     vec3 east = normalize(vEast);
     vec3 north = cross(smoothNormal, east);
-    vec3 slope = texture2D(normalMap, vUv).xyz * 2.0 - 1.0;
-    vec3 normal = normalize(
-      east * slope.x * RELIEF + north * slope.y * RELIEF + smoothNormal * slope.z
-    );
+    vec3 slope = mix(texture2D(normalMap, vUv).xyz, texture2D(nextNormalMap, vUv).xyz, blend) * 2.0 - 1.0;
+    vec3 normal = normalize(east * slope.x * RELIEF + north * slope.y * RELIEF + smoothNormal * slope.z);
 
     // Lunar dust scatters light back toward its source, so a full moon looks flat instead of
     // shaded like a ball. The Lommel-Seeliger law reproduces that. A Lambert share keeps relief.
@@ -57,7 +58,7 @@ const fragmentShader = /* glsl */ `
     float earthPhase = 0.5 - 0.5 * sunDirection.z;
     float earthshine = EARTHSHINE * earthPhase * max(normal.z, 0.0);
 
-    vec3 albedo = texture2D(colorMap, vUv).rgb;
+    vec3 albedo = mix(texture2D(colorMap, vUv).rgb, texture2D(nextColorMap, vUv).rgb, blend);
     gl_FragColor = vec4(albedo * (sunlight + earthshine + STARLIGHT), 1.0);
     #include <colorspace_fragment>
   }
@@ -67,6 +68,7 @@ const fragmentShader = /* glsl */ `
 const TURN_RATE = 5
 const SETTLED = 1e-4
 const MAX_FRAME_SECONDS = 1 / 30
+const BLEND_SECONDS = 0.8
 const LINE_OF_SIGHT = new Vector3(0, 0, 1)
 
 /** The way round from one angle to another that is at most half a turn. */
@@ -90,14 +92,16 @@ function projection(group: Group, camera: Camera): Projection {
 }
 
 interface MoonProps {
-  colorUrl: string
-  normalUrl: string
+  /** The best pictures so far. Better ones blend in. */
+  surface: MoonSurface
   frame: ViewFrame
   animate: boolean
   /** Reach each new frame at a steady pace over this time, for playback. Zero eases into it. */
   glideSeconds: number
   /** Lights the side in view, wherever the camera is, instead of the side facing the Sun. */
   evenLight: boolean
+  /** Called once, when the first picture is on the canvas. */
+  onReady: () => void
   /** Called after each drawing, so that labels can follow the surface. */
   onDrawn?: (project: Projection) => void
 }
@@ -110,18 +114,40 @@ function lightFromCamera(camera: Camera, out: Vector3): Vector3 {
   return out.copy(camera.position).normalize().addScaledVector(right, -0.2).addScaledVector(up, 0.15).normalize()
 }
 
-export function Moon({ colorUrl, normalUrl, frame, animate, glideSeconds, evenLight, onDrawn }: MoonProps) {
+/** The pictures of one level of detail on the graphics card. */
+interface Layer {
+  readonly color: Texture
+  readonly normal: Texture
+}
+
+function createLayer({ color, normal }: MoonSurface, anisotropy: number): Layer {
+  const layer = {
+    color: new Texture(color),
+    // Without a normal map the surface is smooth.
+    normal: normal ? new Texture(normal) : new DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1),
+  }
+  layer.color.colorSpace = SRGBColorSpace
+  for (const texture of [layer.color, layer.normal]) {
+    texture.anisotropy = Math.min(anisotropy, 8)
+    texture.needsUpdate = true
+  }
+  return layer
+}
+
+function disposeLayer(layer: Layer | null) {
+  layer?.color.dispose()
+  layer?.normal.dispose()
+}
+
+export function Moon({ surface, frame, animate, glideSeconds, evenLight, onReady, onDrawn }: MoonProps) {
   const picture = useRef<Group>(null)
   const group = useRef<Group>(null)
   const shown = useRef(frame)
   /** Share of the even light, 0 to 1. */
   const evenness = useRef(evenLight ? 1 : 0)
+  const ready = useRef(false)
   const invalidate = useThree((state) => state.invalidate)
   const anisotropy = useThree((state) => state.gl.capabilities.getMaxAnisotropy())
-  const [colorMap, normalMap] = useTexture([colorUrl, normalUrl], (textures) => {
-    for (const texture of textures as Texture[]) texture.anisotropy = Math.min(anisotropy, 8)
-    ;(textures as Texture[])[0]!.colorSpace = SRGBColorSpace
-  }) as [Texture, Texture]
 
   const material = useMemo(
     () =>
@@ -129,14 +155,63 @@ export function Moon({ colorUrl, normalUrl, frame, animate, glideSeconds, evenLi
         vertexShader,
         fragmentShader,
         uniforms: {
-          colorMap: { value: colorMap },
-          normalMap: { value: normalMap },
+          colorMap: { value: null },
+          normalMap: { value: null },
+          nextColorMap: { value: null },
+          nextNormalMap: { value: null },
+          blend: { value: 0 },
           sunDirection: { value: new Vector3() },
         },
       }),
-    [colorMap, normalMap],
+    [],
   )
-  useEffect(() => () => material.dispose(), [material])
+  /** What is on screen, and what blends in over it. A surface that comes during a blend waits its turn. */
+  const layers = useRef<{ shown: Layer | null; next: Layer | null; waiting: MoonSurface | null }>({
+    shown: null,
+    next: null,
+    waiting: null,
+  })
+  useEffect(() => {
+    layers.current.waiting = surface
+    invalidate()
+  }, [surface, invalidate])
+  useEffect(
+    () => () => {
+      disposeLayer(layers.current.shown)
+      disposeLayer(layers.current.next)
+      layers.current = { shown: null, next: null, waiting: null }
+      material.dispose()
+    },
+    [material],
+  )
+
+  /** Moves the blend on, and says whether it needs another frame. */
+  const blendLayers = (seconds: number): boolean => {
+    const { uniforms } = material
+    const now = layers.current
+    if (now.waiting && !now.next) {
+      const layer = createLayer(now.waiting, anisotropy)
+      now.waiting = null
+      if (now.shown) now.next = layer
+      else now.shown = layer
+      uniforms.blend!.value = 0
+    } else if (now.next) {
+      uniforms.blend!.value = animate ? Math.min(uniforms.blend!.value + seconds / BLEND_SECONDS, 1) : 1
+      if (uniforms.blend!.value === 1) {
+        disposeLayer(now.shown)
+        now.shown = now.next
+        now.next = null
+        uniforms.blend!.value = 0
+      }
+    }
+    const next = now.next ?? now.shown
+    uniforms.colorMap!.value = now.shown?.color
+    uniforms.normalMap!.value = now.shown?.normal
+    uniforms.nextColorMap!.value = next?.color
+    uniforms.nextNormalMap!.value = next?.normal
+    return now.next !== null || now.waiting !== null
+  }
+
   useEffect(() => invalidate(), [frame, evenLight, onDrawn, invalidate])
 
   const leftover = useRef(0)
@@ -173,9 +248,12 @@ export function Moon({ colorUrl, normalUrl, frame, animate, glideSeconds, evenLi
       .setFromSphericalCoords(1, Math.PI / 2 - now.sunElevation, now.sunAzimuth)
       .applyAxisAngle(LINE_OF_SIGHT, -now.roll)
     const left = (evenLight ? 1 : 0) - evenness.current
-    evenness.current = Math.abs(left) < 1e-3 ? Number(evenLight) : evenness.current + left * easeStep(animate, delta, TURN_RATE)
+    evenness.current =
+      Math.abs(left) < 1e-3 ? Number(evenLight) : evenness.current + left * easeStep(animate, delta, TURN_RATE)
     if (evenness.current > 0) light.lerp(lightFromCamera(camera, new Vector3()), evenness.current).normalize()
-    if (!settled || evenness.current !== Number(evenLight)) invalidate()
+
+    const blending = blendLayers(seconds)
+    if (!settled || evenness.current !== Number(evenLight) || blending) invalidate()
   })
 
   return (
@@ -185,7 +263,12 @@ export function Moon({ colorUrl, normalUrl, frame, animate, glideSeconds, evenLi
         <mesh
           rotation-y={-Math.PI / 2}
           material={material}
-          onAfterRender={(_renderer, _scene, camera) => onDrawn?.(projection(group.current!, camera))}
+          onAfterRender={(_renderer, _scene, camera) => {
+            onDrawn?.(projection(group.current!, camera))
+            if (ready.current) return
+            ready.current = true
+            onReady()
+          }}
         >
           <sphereGeometry args={[1, 192, 96]} />
         </mesh>

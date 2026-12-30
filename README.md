@@ -67,6 +67,19 @@ Every mode shows the same moment. The calendars, playback and the year slider wo
 
 Zodiac mode and the Learn panel also describe what astrology says about the signs. This is traditional belief, not science, and is labelled so. One switch turns off the signs and everything about astrology.
 
+## Loading
+
+The Moon appears in steps, and the page works from the first one.
+
+1. `index.html` holds the page layout with a dark Moon, which shows before any script has loaded.
+2. The script brings a small picture of the surface with it, and draws the Moon with its real phase in Canvas 2D.
+3. The 3D Moon loads and takes its place with the same picture and light.
+4. Finer pictures and the relief download in the background and blend in. Wide screens then get a 4K version, if the 2K one took less than 3 seconds and data saving is off.
+
+The percentage and the ring show bytes received. When the server gives no size, there is no percentage. If the 3D Moon takes longer than 6 seconds, you can keep the simple Moon, and the browser remembers that choice. The simple Moon also stays when WebGL is missing or a download fails.
+
+Files in `/assets/` have a hash in their name, and `public/_headers` lets browsers keep them for a year.
+
 ## Thai lunar calendar
 
 Thai lunar dates come from a table of year types, not from the astronomical phase. The authorities decide which years gain a day or a month, so no formula is certain.

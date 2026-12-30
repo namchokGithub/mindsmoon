@@ -9,6 +9,8 @@ export interface Preferences {
   readonly thai: boolean
   /** Shows zodiac signs and what astrology says about them. */
   readonly astrology: boolean
+  /** Shows the flat Moon instead of the 3D one, which is a large download. */
+  readonly simpleMoon: boolean
   readonly interval: Interval
   readonly speed: Speed
   /** Null follows the browser timezone. */
@@ -16,7 +18,7 @@ export interface Preferences {
 }
 
 const KEY = 'mindsmoon'
-export const DEFAULTS: Preferences = { view: 'month', thai: false, astrology: true, interval: 'day', speed: 2, place: null }
+export const DEFAULTS: Preferences = { view: 'month', thai: false, astrology: true, simpleMoon: false, interval: 'day', speed: 2, place: null }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
@@ -48,6 +50,7 @@ export function parsePreferences(text: string | null): Preferences {
     view: stored.view === 'year' ? 'year' : 'month',
     thai: stored.thai === true,
     astrology: stored.astrology !== false,
+    simpleMoon: stored.simpleMoon === true,
     interval: INTERVALS.find((interval) => interval === stored.interval) ?? DEFAULTS.interval,
     speed: SPEEDS.find((speed) => speed === stored.speed) ?? DEFAULTS.speed,
     place: parsePlace(stored.place),

@@ -94,6 +94,8 @@ scripts/        # Texture build script (Python, run with uv)
 - Keep `src/astronomy/` free of React, Three.js, and formatting.
 - Use WebGL only for the main Moon and the orbit scene, and mount only the scene of the current mode. Draw every other Moon with SVG or Canvas 2D.
 - Keep the 3D canvas on `frameloop="demand"` and stop requesting frames once motion settles.
+- Keep Three.js out of the main bundle. Only modules under `src/viewer/` and `src/orbit/` that load on demand may import it.
+- Show loading progress only from bytes received, never estimated. Keep the layout and ring in `index.html` the same as in `MoonStage` and `MoonPlaceholder`.
 - Respect `prefers-reduced-motion` in both Motion and the 3D viewer.
 - Build every control as a custom component. Do not use native `<select>`, `<input>`, or `title` tooltips; use `Picker`, `DateField`, `YearTimeline`, `Sheet`, and the `tooltip` utility, and keep their keyboard and ARIA support.
 - Use the design tokens in `src/index.css`. Reserve the accent color for selected and active states, and keep the lunar surface in natural grayscale.

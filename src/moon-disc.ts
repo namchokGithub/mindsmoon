@@ -1,4 +1,4 @@
-import textureUrl from './assets/moon-color-2k.webp'
+import textureUrl from './assets/moon-color-2k.avif'
 import type { ViewFrame } from './viewer/view-frame'
 
 /** An equirectangular map with longitude zero in the middle, as RGBA bytes. */
@@ -8,24 +8,33 @@ export interface SurfaceMap {
   readonly height: number
 }
 
+export async function loadImage(url: string): Promise<HTMLImageElement> {
+  const image = new Image()
+  image.src = url
+  await image.decode()
+  return image
+}
+
+/** `drawDisc` takes the nearest pixel, so a small picture looks smoother when it is enlarged here. */
+export function readPixels(image: HTMLImageElement, enlarge = 1): SurfaceMap {
+  const canvas = document.createElement('canvas')
+  canvas.width = image.naturalWidth * enlarge
+  canvas.height = image.naturalHeight * enlarge
+  const context = canvas.getContext('2d', { willReadFrequently: true })!
+  context.drawImage(image, 0, 0, canvas.width, canvas.height)
+  return context.getImageData(0, 0, canvas.width, canvas.height)
+}
+
 let surface: Promise<SurfaceMap> | undefined
 
 /** The lunar surface as pixels, loaded once. A failed load is tried again on the next call. */
 export function loadSurface(): Promise<SurfaceMap> {
-  surface ??= (async () => {
-    const image = new Image()
-    image.src = textureUrl
-    await image.decode()
-    const canvas = document.createElement('canvas')
-    canvas.width = image.naturalWidth
-    canvas.height = image.naturalHeight
-    const context = canvas.getContext('2d', { willReadFrequently: true })!
-    context.drawImage(image, 0, 0)
-    return context.getImageData(0, 0, canvas.width, canvas.height)
-  })().catch((error: unknown) => {
-    surface = undefined
-    throw error
-  })
+  surface ??= loadImage(textureUrl)
+    .then((image) => readPixels(image))
+    .catch((error: unknown) => {
+      surface = undefined
+      throw error
+    })
   return surface
 }
 

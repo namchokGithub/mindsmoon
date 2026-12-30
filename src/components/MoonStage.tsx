@@ -1,21 +1,55 @@
-import * as m from 'motion/react-m'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DayPhase, MoonOrientation } from '../astronomy/moon'
 import { ErrorBoundary } from '../error-boundary'
 import { describeDay } from '../format'
+import type { SurfaceView } from '../modes'
 import type { SurfaceFeature } from '../surface/features'
 import { useReducedMotion } from '../use-reduced-motion'
 import type { Stage, ViewerActions } from '../viewer/CameraRig'
 import type { Projection } from '../viewer/Moon'
+import type MoonViewer from '../viewer/MoonViewer'
 import { toViewFrame } from '../viewer/view-frame'
-import type { SurfaceView } from '../modes'
 import { IconButton, ICONS, Tabs, TextButton } from './controls'
-import { MoonIcon } from './MoonIcon'
+import { MoonPlaceholder } from './MoonPlaceholder'
 import type { MarkerLayer } from './SurfaceMarkers'
+import { useMoonSurface, type DetailState } from './use-moon-surface'
 import { pressViewerKey, ZOOM_STEP } from './viewer-keys'
 
-const MoonViewer = lazy(() => import('../viewer/MoonViewer'))
 const SurfaceMarkers = lazy(() => import('./SurfaceMarkers'))
+
+/** When waiting for the 3D Moon is worth a way out. */
+const SLOW_MS = 6000
+
+type ViewerState = 'loading' | 'slow' | 'ready' | 'failed'
+
+/** Loads the 3D Moon while `enabled`. React.lazy would remember a failed download and never try again. */
+function useViewer(enabled: boolean) {
+  const [Viewer, setViewer] = useState<typeof MoonViewer | null>(null)
+  const [state, setState] = useState<ViewerState>('loading')
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    if (!enabled) return
+    let current = true
+    setState('loading')
+    const timer = setTimeout(() => setState((latest) => (latest === 'loading' ? 'slow' : latest)), SLOW_MS)
+    import('../viewer/MoonViewer').then(
+      (module) => current && setViewer(() => module.default),
+      () => current && setState('failed'),
+    )
+    return () => {
+      current = false
+      clearTimeout(timer)
+    }
+  }, [enabled, attempt])
+  return {
+    Viewer: enabled && state !== 'failed' ? Viewer : null,
+    state,
+    attempt,
+    onReady: useCallback(() => setState('ready'), []),
+    onError: useCallback(() => setState('failed'), []),
+    retry: useCallback(() => setAttempt((count) => count + 1), []),
+  }
+}
 
 /** Tracks where the disc sits inside the canvas layer. */
 function useStage(layer: HTMLElement | null, disc: HTMLElement | null): Stage | null {
@@ -51,6 +85,9 @@ interface MoonStageProps {
   /** Turns the Moon into a map to explore. Null shows it as it is. */
   surface: SurfaceView | null
   onFeature: (feature: SurfaceFeature) => void
+  /** Keeps the flat Moon and downloads nothing more. */
+  simple: boolean
+  onSimpleChange: (simple: boolean) => void
 }
 
 const PERSPECTIVES: readonly { value: Perspective; text: string }[] = [
@@ -59,14 +96,18 @@ const PERSPECTIVES: readonly { value: Perspective; text: string }[] = [
 ]
 
 export function MoonStage(props: MoonStageProps) {
-  const { phase, orientation, perspective, glideSeconds, onPerspectiveChange, surface, onFeature } = props
+  const { phase, orientation, perspective, glideSeconds, onPerspectiveChange, surface, onFeature, simple, onSimpleChange } = props
   const [layer, setLayer] = useState<HTMLElement | null>(null)
   const [disc, setDisc] = useState<HTMLElement | null>(null)
   const viewer = useRef<ViewerActions>(null)
   const stage = useStage(layer, disc)
-  const [failed, setFailed] = useState(false)
   const animate = !useReducedMotion()
   const frame = useMemo(() => toViewFrame(orientation), [orientation])
+
+  const { Viewer, state, attempt, onReady, onError, retry } = useViewer(!simple)
+  const ready = Viewer !== null && state === 'ready'
+  // The 3D Moon comes first, so that its download does not share the connection.
+  const { preview, surface: pictures, detail, retry: retryDetail } = useMoonSurface(ready)
 
   const exploring = surface !== null
   // The other modes look at the Moon from the front.
@@ -91,13 +132,36 @@ export function MoonStage(props: MoonStageProps) {
         ref={setLayer}
         className="pointer-events-none absolute inset-x-0 top-0 h-[calc(46svh+3.5rem)] md:h-[calc(48svh+3.5rem)] lg:h-full"
       >
-        {stage && disc && (
-          <ErrorBoundary onError={() => setFailed(true)} fallback={<FlatMoon phase={phase} roll={orientation.roll} stage={stage} />}>
-            <Suspense>
-              <m.div className="size-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.2 }}>
-                <MoonViewer ref={viewer} frame={frame} stage={stage} input={disc} animate={animate} glideSeconds={glideSeconds} focus={surface?.choice ?? null} evenLight={surface?.evenLight ?? false} onDrawn={exploring ? onDrawn : undefined} />
-              </m.div>
-            </Suspense>
+        {stage && (
+          <MoonPlaceholder
+            stage={stage}
+            frame={frame}
+            evenLight={surface?.evenLight ?? false}
+            preview={preview}
+            covered={ready}
+            loading={!simple && state !== 'failed' && (!ready || detail.status === 'loading')}
+            progress={detail.status === 'loading' ? detail.progress : 1}
+          />
+        )}
+        {Viewer && stage && disc && pictures && (
+          <ErrorBoundary key={attempt} onError={onError} fallback={null}>
+            <div
+              className={`absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none ${ready ? '' : 'opacity-0'}`}
+            >
+              <Viewer
+                ref={viewer}
+                surface={pictures}
+                frame={frame}
+                stage={stage}
+                input={disc}
+                animate={animate}
+                glideSeconds={glideSeconds}
+                focus={surface?.choice ?? null}
+                evenLight={surface?.evenLight ?? false}
+                onReady={onReady}
+                onDrawn={exploring ? onDrawn : undefined}
+              />
+            </div>
           </ErrorBoundary>
         )}
       </div>
@@ -106,12 +170,12 @@ export function MoonStage(props: MoonStageProps) {
           <div
             ref={setDisc}
             role="group"
-            tabIndex={failed ? -1 : 0}
-            aria-label={`The Moon on ${describeDay(phase)}. ${failed ? '' : 'Arrow keys rotate it, plus and minus zoom.'}`}
+            tabIndex={ready ? 0 : -1}
+            aria-label={`The Moon on ${describeDay(phase)}. ${ready ? 'Arrow keys rotate it, plus and minus zoom.' : ''}`}
             onKeyDown={(event) => viewer.current && pressViewerKey(event, viewer.current, viewer.current.resetCamera)}
-            className={`aspect-square w-[92cqmin] rounded-full ${failed ? '' : 'pointer-events-auto cursor-grab active:cursor-grabbing'}`}
+            className={`aspect-square w-[92cqmin] rounded-full ${ready ? 'pointer-events-auto cursor-grab active:cursor-grabbing' : ''}`}
           >
-            {surface && stage && layer && !failed && (
+            {surface && stage && layer && ready && (
               <ErrorBoundary fallback={null}>
                 <Suspense>
                   <SurfaceMarkers ref={markers} projection={projection} view={surface} stage={stage} canvas={layer} onSelect={onFeature} />
@@ -120,12 +184,25 @@ export function MoonStage(props: MoonStageProps) {
             )}
           </div>
         </div>
+        <LoadingStatus
+          simple={simple}
+          viewer={state}
+          detail={detail}
+          onSimpleChange={onSimpleChange}
+          onRetry={state === 'failed' ? retry : retryDetail}
+          // The button goes away when pressed, and would take the keyboard focus with it.
+          onAct={() => disc?.focus()}
+        />
         <div className="pointer-events-auto relative z-1 flex items-center gap-1 rounded-full bg-background/85">
-          <IconButton label="Zoom out" icon={ICONS.zoomOut} disabled={failed} onClick={() => viewer.current?.zoom(1 / ZOOM_STEP)} />
+          <IconButton label="Zoom out" icon={ICONS.zoomOut} disabled={!ready} onClick={() => viewer.current?.zoom(1 / ZOOM_STEP)} />
           {exploring ? (
             <>
-              <TextButton onClick={() => viewer.current?.flyTo({ longitude: 0, latitude: 0 })}>Near side</TextButton>
-              <TextButton onClick={() => viewer.current?.flyTo({ longitude: 180, latitude: 0 })}>Far side</TextButton>
+              <TextButton disabled={!ready} onClick={() => viewer.current?.flyTo({ longitude: 0, latitude: 0 })}>
+                Near side
+              </TextButton>
+              <TextButton disabled={!ready} onClick={() => viewer.current?.flyTo({ longitude: 180, latitude: 0 })}>
+                Far side
+              </TextButton>
             </>
           ) : (
             <Tabs
@@ -138,29 +215,62 @@ export function MoonStage(props: MoonStageProps) {
               }}
             />
           )}
-          <IconButton label="Zoom in" icon={ICONS.zoomIn} disabled={failed} onClick={() => viewer.current?.zoom(ZOOM_STEP)} />
+          <IconButton label="Zoom in" icon={ICONS.zoomIn} disabled={!ready} onClick={() => viewer.current?.zoom(ZOOM_STEP)} />
         </div>
       </div>
     </>
   )
 }
 
-/** Keeps the page useful when WebGL or a texture fails. */
-function FlatMoon({ phase, roll, stage }: { phase: DayPhase; roll: number; stage: Stage }) {
+interface LoadingStatusProps {
+  simple: boolean
+  viewer: ViewerState
+  detail: DetailState
+  onSimpleChange: (simple: boolean) => void
+  onRetry: () => void
+  onAct: () => void
+}
+
+/** One line in a place of its own: a row above the controls, or the gap below them on small screens. */
+function LoadingStatus({ simple, viewer, detail, onSimpleChange, onRetry, onAct }: LoadingStatusProps) {
+  const describe = (): { text: string; percent?: number; action?: string; onAction?: () => void } | null => {
+    if (simple) return { text: 'Simple Moon', action: 'Show in 3D', onAction: () => onSimpleChange(false) }
+    if (viewer === 'failed') return { text: 'The 3D Moon could not load.', action: 'Try again', onAction: onRetry }
+    if (viewer === 'slow') {
+      return { text: 'The 3D Moon is still loading.', action: 'Keep the simple Moon', onAction: () => onSimpleChange(true) }
+    }
+    if (viewer === 'loading') return { text: 'Loading the 3D Moon' }
+    if (detail.status === 'failed') return { text: 'Fine detail could not load.', action: 'Try again', onAction: onRetry }
+    if (detail.status === 'loading') {
+      return { text: 'Adding detail', percent: detail.progress === null ? undefined : Math.floor(detail.progress * 100) }
+    }
+    return null
+  }
+  const line = describe()
   return (
     <div
-      style={{ left: stage.centerX, top: stage.centerY, width: stage.diameter }}
-      className="absolute -translate-1/2 text-center"
+      role="status"
+      className="z-1 flex h-6 items-center justify-center text-xs whitespace-nowrap text-secondary max-lg:absolute max-lg:top-full"
     >
-      <div style={{ rotate: `${roll}deg` }}>
-        <MoonIcon illumination={phase.illumination} waxing={phase.waxing} textured className="w-full" />
-      </div>
-      <p
-        role="status"
-        className="absolute inset-x-0 top-1/2 mx-auto w-fit rounded-lg bg-surface px-3 py-2 text-sm text-primary"
-      >
-        The 3D Moon could not load. Reload the page, or check that WebGL is on.
-      </p>
+      {line && (
+        <p key={line.text} className={`flex items-center gap-1 tabular-nums ${line.action ? '' : 'appear-late'}`}>
+          {line.text}
+          {/* Announcing every percent would drown out everything else. */}
+          {line.percent !== undefined && <span aria-hidden="true">{line.percent}%</span>}
+          {line.action && (
+            <button
+              type="button"
+              onClick={() => {
+                line.onAction?.()
+                onAct()
+              }}
+              className="pointer-events-auto h-6 rounded-full px-2 font-medium text-primary transition-colors hover:text-highlight"
+            >
+              {line.action}
+            </button>
+          )}
+        </p>
+      )}
     </div>
   )
 }

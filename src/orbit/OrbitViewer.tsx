@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useImperativeHandle, useMemo, useRef, type Ref, type RefObject } from 'react'
 import { MathUtils, Matrix4, Quaternion, Spherical, SRGBColorSpace, Vector3, type Group, type Texture } from 'three'
 import earthMap from '../assets/earth-1k.webp'
-import moonMap from '../assets/moon-color-2k.webp'
+import moonMap from '../assets/moon-color-2k.avif'
 import type { OrbitGeometry, OrbitPoint } from '../astronomy/orbit'
 import { easeStep, useCameraMoves, type CameraActions, type Controls } from '../viewer/camera-moves'
 

@@ -66,7 +66,7 @@ export function App() {
   const [perspective, setPerspective] = useState<Perspective>('earth')
   const [birthday, setBirthday] = useState<CalendarDate>({ year: 2000, month: 1, day: 1 })
   const [preferences, updatePreferences] = usePreferences()
-  const { view, thai, astrology, interval, speed } = preferences
+  const { view, thai, astrology, simpleMoon, interval, speed } = preferences
 
   const moment = momentOf(journey)
   const { year, month, day } = toCalendarDate(moment)
@@ -149,6 +149,8 @@ export function App() {
           if (next === 'sky' && !place) setSheet('place')
         }}
         surface={mode === 'surface' ? surface : null}
+        simple={simpleMoon}
+        onSimpleChange={(next) => updatePreferences({ simpleMoon: next })}
         onFeature={(feature) => setSurface((latest) => ({ ...latest, choice: { feature } }))}
       />
     )

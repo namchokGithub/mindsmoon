@@ -4,7 +4,7 @@ import { DEFAULTS, parsePreferences, type Preferences } from './preferences'
 
 it('reads back what it stored', () => {
   const stored: Preferences = {
-    view: 'year', thai: true, astrology: false, interval: 'hour', speed: 8,
+    view: 'year', thai: true, astrology: false, simpleMoon: true, interval: 'hour', speed: 8,
     place: { name: 'Bangkok', coordinates: { latitude: 13.75, longitude: 100.5 }, timeZone: 'Asia/Bangkok' },
   }
   expect(parsePreferences(JSON.stringify(stored))).toEqual(stored)

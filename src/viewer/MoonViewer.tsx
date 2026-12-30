@@ -1,12 +1,8 @@
 import { Canvas } from '@react-three/fiber'
-import { Suspense, type Ref } from 'react'
-import color2k from '../assets/moon-color-2k.webp'
-import color4k from '../assets/moon-color-4k.webp'
-import normal2k from '../assets/moon-normal-2k.webp'
-import normal4k from '../assets/moon-normal-4k.webp'
-import { ErrorBoundary } from '../error-boundary'
+import type { Ref } from 'react'
 import { CameraRig, HOME_DISTANCE, type CameraFocus, type Stage, type ViewerActions } from './CameraRig'
 import { Moon, type Projection } from './Moon'
+import type { MoonSurface } from './moon-textures'
 import type { ViewFrame } from './view-frame'
 
 interface MoonViewerProps {
@@ -20,15 +16,13 @@ interface MoonViewerProps {
   animate: boolean
   glideSeconds: number
   evenLight: boolean
+  surface: MoonSurface
+  onReady: () => void
   onDrawn?: (project: Projection) => void
 }
 
-/** Phones keep the 2k maps, which already exceed their screens and use a quarter of the memory. */
-const LARGE_TEXTURES = window.matchMedia('(min-width: 768px)').matches
-
 export default function MoonViewer({ ref, stage, focus, input, ...moon }: MoonViewerProps) {
   const { frame, animate } = moon
-  const small = <Moon colorUrl={color2k} normalUrl={normal2k} {...moon} />
   return (
     <Canvas
       flat
@@ -42,17 +36,7 @@ export default function MoonViewer({ ref, stage, focus, input, ...moon }: MoonVi
       }}
     >
       <CameraRig ref={ref} frame={frame} focus={focus} stage={stage} input={input} animate={animate} />
-      <Suspense>
-        {LARGE_TEXTURES ? (
-          <ErrorBoundary fallback={small}>
-            <Suspense fallback={small}>
-              <Moon colorUrl={color4k} normalUrl={normal4k} {...moon} />
-            </Suspense>
-          </ErrorBoundary>
-        ) : (
-          small
-        )}
-      </Suspense>
+      <Moon {...moon} />
     </Canvas>
   )
 }
