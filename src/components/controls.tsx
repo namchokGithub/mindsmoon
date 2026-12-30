@@ -78,24 +78,25 @@ interface TabsProps<T extends string> {
   label: string
   value: T
   options: readonly { value: T; text: string }[]
+  /** A filled pill in place of an underline. */
+  pill?: boolean
   onChange: (value: T) => void
 }
 
 /** A choice between views that are all visible at once. */
-export function Tabs<T extends string>({ label, value, options, onChange }: TabsProps<T>) {
+export function Tabs<T extends string>({ label, value, options, pill, onChange }: TabsProps<T>) {
+  const shape = pill ? 'h-8 rounded-full px-4' : 'h-9 border-b-2 px-2'
+  const on = pill ? 'bg-primary text-background' : 'border-accent text-highlight'
+  const off = pill ? 'text-secondary hover:text-highlight' : 'border-transparent text-secondary hover:text-highlight'
   return (
-    <div role="group" aria-label={label} className="flex">
+    <div role="group" aria-label={label} className={pill ? 'flex rounded-full bg-surface p-1' : 'flex'}>
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`h-9 border-b-2 px-2 text-sm font-medium transition-colors ${
-            value === option.value
-              ? 'border-accent text-highlight'
-              : 'border-transparent text-secondary hover:text-highlight'
-          }`}
+          className={`${shape} text-sm font-medium transition-colors ${value === option.value ? on : off}`}
         >
           {option.text}
         </button>

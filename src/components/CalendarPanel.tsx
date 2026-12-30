@@ -22,7 +22,7 @@ const VIEWS = [
 ] as const
 const CALENDARS = [
   { value: 'gregorian', text: 'Gregorian' },
-  { value: 'thai', text: 'Thai lunar' },
+  { value: 'thai', text: 'Thai Lunar' },
 ] as const
 
 interface CalendarPanelProps {
@@ -76,8 +76,9 @@ export function CalendarPanel(props: CalendarPanelProps) {
         </div>
       </div>
       <Calendar view={view} selected={selected} today={today} thai={thai} playing={playing} onSelect={onSelect} />
-      <div className="mt-1 flex flex-wrap items-center gap-x-3">
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
         <Tabs
+          pill
           label="Calendar information"
           value={thai ? 'thai' : 'gregorian'}
           options={CALENDARS}
