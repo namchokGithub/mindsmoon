@@ -13,6 +13,8 @@ export interface CardOptions {
   readonly showInfo: boolean
   readonly showStars: boolean
   readonly showTime: boolean
+  /** Optional custom eyebrow text (e.g. for Birthday Postcards). */
+  readonly eyebrow?: string
 }
 
 export const DEFAULT_CARD_OPTIONS: CardOptions = {
@@ -242,7 +244,11 @@ export async function drawCard(
     if (options.template === 'cinematic') {
       ctx.font = `500 22px ${FONT}`
       ctx.fillStyle = palette.secondary
-      drawTrackedText(ctx, 'A MOMENT IN TIME', anchorX, height * 0.34, 6, align)
+      drawTrackedText(ctx, (options.eyebrow ?? 'A MOMENT IN TIME').toUpperCase(), anchorX, height * 0.34, 6, align)
+    } else if (options.eyebrow && options.template === 'minimal') {
+      ctx.font = `500 20px ${FONT}`
+      ctx.fillStyle = palette.secondary
+      drawTrackedText(ctx, options.eyebrow.toUpperCase(), anchorX, height * 0.34, 5, align)
     }
 
     if (options.template === 'scientific') {
@@ -321,11 +327,15 @@ export async function drawCard(
     if (options.template === 'cinematic') {
       ctx.font = `500 ${isSquare ? 20 : 22}px ${FONT}`
       ctx.fillStyle = palette.secondary
-      drawTrackedText(ctx, 'A MOMENT IN TIME', width / 2, topEyebrowY, 7, 'center')
+      drawTrackedText(ctx, (options.eyebrow ?? 'A MOMENT IN TIME').toUpperCase(), width / 2, topEyebrowY, 7, 'center')
     } else if (options.template === 'scientific') {
       ctx.font = `500 19px ${FONT}`
       ctx.fillStyle = palette.secondary
       drawTrackedText(ctx, 'LUNAR EPHEMERIS · EARTH VIEW', width / 2, topEyebrowY, 5, 'center')
+    } else if (options.eyebrow) {
+      ctx.font = `500 ${isSquare ? 18 : 20}px ${FONT}`
+      ctx.fillStyle = palette.secondary
+      drawTrackedText(ctx, options.eyebrow.toUpperCase(), width / 2, topEyebrowY, 5, 'center')
     }
 
     ctx.textAlign = 'center'

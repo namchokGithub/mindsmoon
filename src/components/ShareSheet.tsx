@@ -28,9 +28,20 @@ const PREVIEW_SCALE = 0.5
 
 const CAN_NATIVE_SHARE = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
-export function ShareSheet({ moment, onClose }: { moment: Date; onClose: () => void }) {
+interface ShareSheetProps {
+  moment: Date
+  /** Local-only Birthday Postcard mode: adds birthday eyebrow and never puts the birth date in a shareable URL. */
+  birthday?: boolean
+  onClose: () => void
+}
+
+export function ShareSheet({ moment, birthday = false, onClose }: ShareSheetProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const [options, setOptions] = useState<CardOptions>(DEFAULT_CARD_OPTIONS)
+  const [options, setOptions] = useState<CardOptions>(() =>
+    birthday
+      ? { ...DEFAULT_CARD_OPTIONS, template: 'cinematic', showTime: false, eyebrow: 'The Moon When You Were Born' }
+      : DEFAULT_CARD_OPTIONS,
+  )
   const [card, setCard] = useState<'drawing' | 'ready' | 'failed'>('drawing')
   const [exporting, setExporting] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -115,25 +126,31 @@ export function ShareSheet({ moment, onClose }: { moment: Date; onClose: () => v
       })
       if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
         await navigator.share({ title, files: [file] })
-      } else {
+      } else if (!birthday) {
         await navigator.share({ title, url: link })
+      } else {
+        setStatus('Use Download PNG to save your Birthday Postcard.')
+        return
       }
       setStatus('Shared.')
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
-      try {
-        await navigator.share({ title, url: link })
-      } catch (fallbackError) {
-        if (fallbackError instanceof DOMException && fallbackError.name === 'AbortError') return
-        setStatus('Could not open the share sheet.')
+      if (!birthday) {
+        try {
+          await navigator.share({ title, url: link })
+          return
+        } catch (fallbackError) {
+          if (fallbackError instanceof DOMException && fallbackError.name === 'AbortError') return
+        }
       }
+      setStatus('Could not open the share sheet.')
     } finally {
       setExporting(false)
     }
   }
 
   return (
-    <Sheet title="Share My Moon" wide onClose={onClose}>
+    <Sheet title={birthday ? 'Birthday Postcard' : 'Share My Moon'} wide onClose={onClose}>
       <div className="flex flex-col gap-5">
         <div className="flex min-h-56 items-center justify-center rounded-xl bg-background/70 p-3">
           <canvas
@@ -206,30 +223,38 @@ export function ShareSheet({ moment, onClose }: { moment: Date; onClose: () => v
             >
               {exporting ? 'Preparing PNG…' : 'Download PNG'}
             </button>
-            <div className={`grid gap-2 ${CAN_NATIVE_SHARE ? 'grid-cols-2' : 'grid-cols-1'}`}>
-              <button
-                type="button"
-                onClick={() => void copyLink()}
-                className="flex h-10 items-center justify-center rounded-full border border-border bg-elevated/50 px-4 text-sm font-medium text-highlight transition-colors hover:bg-elevated"
-              >
-                {copied ? 'Copied' : 'Copy link'}
-              </button>
-              {CAN_NATIVE_SHARE && (
-                <button
-                  type="button"
-                  disabled={exporting}
-                  onClick={() => void nativeShare()}
-                  className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-elevated/50 px-4 text-sm font-medium text-highlight transition-colors hover:bg-elevated disabled:cursor-default disabled:opacity-40"
-                >
-                  <Icon path={ICONS.share} />
-                  <span>Share</span>
-                </button>
-              )}
-            </div>
+            {(!birthday || CAN_NATIVE_SHARE) && (
+              <div className={`grid gap-2 ${!birthday && CAN_NATIVE_SHARE ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                {!birthday && (
+                  <button
+                    type="button"
+                    onClick={() => void copyLink()}
+                    className="flex h-10 items-center justify-center rounded-full border border-border bg-elevated/50 px-4 text-sm font-medium text-highlight transition-colors hover:bg-elevated"
+                  >
+                    {copied ? 'Copied' : 'Copy link'}
+                  </button>
+                )}
+                {CAN_NATIVE_SHARE && (
+                  <button
+                    type="button"
+                    disabled={exporting}
+                    onClick={() => void nativeShare()}
+                    className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-elevated/50 px-4 text-sm font-medium text-highlight transition-colors hover:bg-elevated disabled:cursor-default disabled:opacity-40"
+                  >
+                    <Icon path={ICONS.share} />
+                    <span>Share</span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-between gap-2 text-xs text-secondary">
-            <span>Created locally. Links contain only the date and time.</span>
+            <span>
+              {birthday
+                ? 'Created locally in your browser. Your birth date is never saved or sent anywhere.'
+                : 'Created locally. Links contain only the date and time.'}
+            </span>
             <span className="shrink-0 tabular-nums">
               {dimensions.width} × {dimensions.height}
             </span>

@@ -106,6 +106,12 @@ export function App() {
     month: 1,
     day: 1,
   });
+  const [shareBirthdayMoment, setShareBirthdayMoment] = useState<Date | null>(
+    null,
+  );
+  const [compareFirstDate, setCompareFirstDate] = useState<CalendarDate | null>(
+    null,
+  );
   const [preferences, updatePreferences] = usePreferences();
   const { view, thai, astrology, simpleMoon, interval, speed } = preferences;
 
@@ -206,7 +212,11 @@ export function App() {
     };
   }, [sheet]);
 
-  const close = () => setSheet(null);
+  const close = () => {
+    setSheet(null);
+    setShareBirthdayMoment(null);
+    setCompareFirstDate(null);
+  };
   const glideSeconds = playing ? 1 / speed : 0;
   const setAstrology = (next: boolean) =>
     updatePreferences({ astrology: next });
@@ -442,19 +452,34 @@ export function App() {
             thai={thai}
             onChange={setBirthday}
             onSelect={select}
+            onShare={(birthdayMoment) => {
+              setShareBirthdayMoment(birthdayMoment);
+              setSheet("share");
+            }}
+            onCompare={(birthdayDate) => {
+              setCompareFirstDate(birthdayDate);
+              setSheet("compare");
+            }}
             onClose={close}
           />
         )}
         {sheet === "compare" && (
           <CompareSheet
-            key={timeZone}
-            selected={selected}
+            key={`${timeZone}-${compareFirstDate ? "birthday" : "default"}`}
+            selected={compareFirstDate ?? selected}
             today={today}
             thai={thai}
+            minYear={compareFirstDate ? 1900 : undefined}
             onClose={close}
           />
         )}
-        {sheet === "share" && <ShareSheet moment={moment} onClose={close} />}
+        {sheet === "share" && (
+          <ShareSheet
+            moment={shareBirthdayMoment ?? moment}
+            birthday={shareBirthdayMoment !== null}
+            onClose={close}
+          />
+        )}
       </MotionConfig>
     </LazyMotion>
   );

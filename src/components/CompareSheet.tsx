@@ -21,12 +21,15 @@ interface CompareSheetProps {
   selected: CalendarDate
   today: CalendarDate
   thai: boolean
+  /** Allows comparing earlier birth dates (down to 1900) when opened from Birthday Moon. */
+  minYear?: number
   onClose: () => void
 }
 
-export function CompareSheet({ selected, today, thai, onClose }: CompareSheetProps) {
+export function CompareSheet({ selected, today, thai, minYear = MIN_YEAR, onClose }: CompareSheetProps) {
   const [first, setFirst] = useState(selected)
   const [second, setSecond] = useState(today)
+  const pickerMinYear = Math.min(minYear, first.year, second.year)
   const animate = !useReducedMotion()
   const a = useMoon(first)
   const b = useMoon(second)
@@ -46,7 +49,7 @@ export function CompareSheet({ selected, today, thai, onClose }: CompareSheetPro
         <UnifiedDatePicker
           label="First date"
           value={first}
-          minYear={MIN_YEAR}
+          minYear={pickerMinYear}
           maxYear={MAX_YEAR}
           thai={thai}
           align="start"
@@ -56,7 +59,7 @@ export function CompareSheet({ selected, today, thai, onClose }: CompareSheetPro
         <UnifiedDatePicker
           label="Second date"
           value={second}
-          minYear={MIN_YEAR}
+          minYear={pickerMinYear}
           maxYear={MAX_YEAR}
           thai={thai}
           align="end"
