@@ -1,6 +1,8 @@
+import { Constellation } from 'astronomy-engine'
 import { expect, it } from 'vitest'
+import figureLines from './constellation-lines.json'
 import reference from './reference-exploration.json'
-import { getEclipticConstellations, getSunPassage, getZodiacPositions, normalizeDegrees, toSignPosition, TROPICAL_SIGNS } from './zodiac'
+import { getConstellationFigures, getEclipticConstellations, getSunPassage, getZodiacPositions, normalizeDegrees, toSignPosition, TROPICAL_SIGNS } from './zodiac'
 
 /** The part of each IAU name that starts its abbreviation, for those along the zodiac. */
 const NAMES: Record<string, string> = {
@@ -65,4 +67,19 @@ it('dates the passage of the Sun through a sign', () => {
   // In January the Sun is still in the passage that began the year before.
   expect(clock(getSunPassage('Capricorn', new Date('2026-01-18T12:00Z')).enters)).toBe('2025-12-21')
   expect(clock(getSunPassage('Capricorn', new Date('2026-01-25T12:00Z')).enters)).toBe('2026-12-21')
+})
+
+it('draws each figure with stars inside the official boundaries of its constellation', () => {
+  for (const [name, lines] of Object.entries(figureLines)) {
+    for (const [ra, dec] of lines.flat()) expect(Constellation(ra! / 15, dec!).name, `${ra} ${dec}`).toBe(name)
+  }
+})
+
+it('places the bright stars of the zodiac', () => {
+  // Hipparcos, ecliptic of J2000: Regulus 149.83° +0.46°, Spica 203.84° −2.05°, Antares 249.76° −4.57°, Aldebaran 69.79° −5.47°
+  const stars = getConstellationFigures(2000).flatMap(({ lines }) => lines.flat())
+  for (const [longitude, latitude] of [[149.83, 0.46], [203.84, -2.05], [249.76, -4.57], [69.79, -5.47]] as const) {
+    const near = stars.some((star) => apart(star.longitude, longitude) < 0.03 && Math.abs(star.latitude - latitude) < 0.03)
+    expect(near, String(longitude)).toBe(true)
+  }
 })

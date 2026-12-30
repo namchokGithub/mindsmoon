@@ -68,7 +68,7 @@ Astronomy has no official definition of a supermoon. This app calls a full moon 
 Every mode shows the same moment. The calendars, playback and the timeline of the year work in all of them.
 
 - **Orbit:** the angles, the shape of the path and its tilt are calculated. The Earth and the Moon are drawn 10 times too large for the distance between them, and the Sun is only a direction. The Sun always stays on the right. The clouds are one fixed example, not the weather of the date.
-- **Zodiac:** the tropical signs are twelve equal parts of the ecliptic, counted from the March equinox. The constellations follow the official boundaries of the International Astronomical Union, so the two do not match. Positions are seen from the centre of the Earth.
+- **Zodiac:** the tropical signs are twelve equal parts of the ecliptic, counted from the March equinox. The constellations follow the official boundaries of the International Astronomical Union, so the two do not match. The ring marks where the ecliptic crosses each boundary. Inside the rings is a chart around the north pole of the ecliptic, with the traditional star figures at the real places of their stars and the Moon at its real latitude. The Sun and the Moon are drawn larger than they are. Positions are seen from the centre of the Earth.
 - **Surface:** a selection of landforms and landing sites. Even light replaces sunlight unless you switch it back.
 - **Eclipse:** the shadow, the Moon and its path are to scale, seen from the centre of the Earth. The small drawing of the Sun, Earth and Moon is a schematic. The copper colour of a total eclipse is not predicted.
 
@@ -151,6 +151,7 @@ To rebuild the textures, install [uv](https://docs.astral.sh/uv/) and run `uv ru
 - Earth: [Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/), NASA Earth Observatory, July 2004, under the clouds of [The Blue Marble](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/), NASA Earth Observatory, 2002. The blue of the air is added.
 - Lunar names, positions and sizes: [Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov/), International Astronomical Union and USGS Astrogeology
 - Landing sites: Apollo from [NASA NSSDCA](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_sites.html), after Wagner et al., Icarus 283 (2017). Others from the mission articles on Wikipedia, which cite NASA and Lunar Reconnaissance Orbiter images. Luna 2 and Luna 9 are approximate.
+- Star figures of the zodiac: [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn, BSD 3-Clause License, in `src/astronomy/constellation-lines.json`. The tests check every star against the official boundary of its constellation.
 - Calculations: [Astronomy Engine](https://github.com/cosinekitty/astronomy) by Don Cross, MIT License
 - Thai lunar year types: [python-holidays](https://github.com/vacanza/holidays), MIT License
 - Music by [Dmitrii Kolesnikov](https://pixabay.com/users/the_mountain-3616498/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=438391) from [Pixabay](https://pixabay.com/music//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=438391)

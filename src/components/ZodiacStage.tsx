@@ -1,5 +1,6 @@
+import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import {
   getEclipticConstellations,
   getZodiacPositions,
@@ -8,45 +9,25 @@ import {
   toSignPosition,
   TROPICAL_SIGNS,
   type SignName,
+  type ZodiacPositions,
 } from '../astronomy/zodiac'
 import { formatAngle } from '../format'
 import type { ChosenSign } from '../modes'
 import { MoonShape } from './MoonIcon'
-import { SunMark } from './SunMark'
+import { HALF, point, ringPath, SCALE, SIGNS, STARS, toChartRadius } from './zodiac-geometry'
+import {
+  ConstellationRing,
+  DegreeScale,
+  LitFigure,
+  SeasonRing,
+  SignRing,
+  StarChart,
+  WheelFrame,
+  type WheelTarget,
+} from './ZodiacRings'
+import { ZodiacSymbol } from './ZodiacSymbol'
 
-const SIGNS_OUTER = 198
-const SIGNS_INNER = 164
-const STARS_INNER = 138
-const SUN_TRACK = 114
-const MOON_TRACK = 84
-/** Narrower constellations have no room for their name on the wheel. */
-const NAME_DEGREES = 17
-
-/** Longitude 0 is at the left and grows counterclockwise, as on traditional charts. */
-function point(longitude: number, radius: number): [x: number, y: number] {
-  const angle = (longitude * Math.PI) / 180
-  return [-Math.cos(angle) * radius, Math.sin(angle) * radius]
-}
-
-function ringPath(from: number, to: number, inner: number, outer: number): string {
-  const large = to - from > 180 ? 1 : 0
-  const at = (longitude: number, radius: number) => point(longitude, radius).map((value) => value.toFixed(2)).join(' ')
-  return `M${at(from, outer)}A${outer} ${outer} 0 ${large} 0 ${at(to, outer)}L${at(to, inner)}A${inner} ${inner} 0 ${large} 1 ${at(from, inner)}Z`
-}
-
-/** Text along the ring, turned to stay upright in the lower and upper half. */
-function RingText({ longitude, radius, children }: { longitude: number; radius: number; children: string }) {
-  const [x, y] = point(longitude, radius)
-  const turn = 90 - normalizeDegrees(longitude)
-  const upright = normalizeDegrees(longitude) < 180 ? turn : turn + 180
-  return (
-    <text transform={`translate(${x} ${y}) rotate(${upright})`} textAnchor="middle" dominantBaseline="central">
-      {children}
-    </text>
-  )
-}
-
-/** Keeps counting past a full turn, so a marker that crosses 0° does not swing back the long way. */
+/** Keeps counting past a full turn, so a part that crosses 0° does not swing back the long way. */
 function useUnbrokenAngle(angle: number): number {
   const shown = useRef(angle)
   shown.current += normalizeDegrees(angle - shown.current + 180) - 180
@@ -64,148 +45,220 @@ interface ZodiacStageProps {
   onChoose: (sign: SignName) => void
 }
 
+/** An instrument in layers. Only the markers, the highlight and the centre change with the moment. */
 export default function ZodiacStage(props: ZodiacStageProps) {
   const { moment, illumination, waxing, signs, chosen, glideSeconds, onChoose } = props
-  const [hovered, setHovered] = useState<SignName | null>(null)
-  const { moon, sun } = getZodiacPositions(moment)
+  const [target, setTarget] = useState<WheelTarget | null>(null)
+  const positions = getZodiacPositions(moment)
+  const { moon, sun } = positions
   const year = moment.getFullYear()
-  const moonSign = toSignPosition(moon.longitude)
-  const constellations = useMemo(() => getEclipticConstellations(year), [year])
-  const named = hovered ?? chosen ?? moonSign.sign
-  const start = TROPICAL_SIGNS.indexOf(named) * SIGN_DEGREES
+  const moonSign = toSignPosition(moon.longitude).sign
+  const active = chosen ?? moonSign
 
   return (
     <div className="relative grid place-items-center pt-10 [grid-area:stage]">
       <div className="@container-size grid size-full place-items-center">
-        <m.svg
-          viewBox="-200 -200 400 400"
+        <m.div
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5 }}
-          role="group"
-          aria-label={`Zodiac wheel. The Moon is at ecliptic longitude ${formatAngle(moon.longitude)}, the Sun at ${formatAngle(sun.longitude)}.`}
-          className="w-[96cqmin] rounded-full bg-background/85 select-none"
+          className="relative aspect-square w-[98cqmin]"
         >
-          {signs &&
-            TROPICAL_SIGNS.map((sign, i) => {
-              const from = i * SIGN_DEGREES
-              return (
-                <g
-                  key={sign}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`${sign}, ${from}° to ${from + SIGN_DEGREES}°${sign === moonSign.sign ? ', the Moon is here' : ''}`}
-                  aria-pressed={sign === (chosen ?? moonSign.sign)}
-                  onClick={() => onChoose(sign)}
-                  onKeyDown={(event: KeyboardEvent) => {
-                    if (event.key !== 'Enter' && event.key !== ' ') return
-                    event.preventDefault()
-                    onChoose(sign)
-                  }}
-                  onPointerEnter={() => setHovered(sign)}
-                  onPointerLeave={() => setHovered(null)}
-                  className="group cursor-pointer outline-none"
-                >
-                  <path
-                    d={ringPath(from, from + SIGN_DEGREES, SIGNS_INNER, SIGNS_OUTER)}
-                    strokeWidth="1.5"
-                    className={`stroke-border transition-colors group-hover:fill-elevated ${sign === moonSign.sign ? 'fill-accent/60' : 'fill-surface'}`}
-                  />
-                  <g
-                    className={`text-xs font-medium ${sign === moonSign.sign || sign === chosen ? 'fill-highlight' : 'fill-primary'}`}
-                  >
-                    <RingText longitude={from + SIGN_DEGREES / 2} radius={(SIGNS_INNER + SIGNS_OUTER) / 2}>
-                      {sign}
-                    </RingText>
-                  </g>
-                  <path
-                    d={ringPath(from + 0.8, from + SIGN_DEGREES - 0.8, SIGNS_INNER + 2.5, SIGNS_OUTER - 2.5)}
-                    className="pointer-events-none fill-none stroke-highlight opacity-0 group-focus-visible:opacity-100"
-                    strokeWidth="3"
-                  />
-                  {sign === chosen && (
-                    <path
-                      d={ringPath(from + 0.6, from + SIGN_DEGREES - 0.6, SIGNS_INNER + 2, SIGNS_OUTER - 2)}
-                      className="pointer-events-none fill-none stroke-accent"
-                      strokeWidth="2"
-                    />
-                  )}
-                </g>
-              )
-            })}
-
-          <g className="fill-none stroke-secondary/50" strokeWidth="1">
-            <circle r={SIGNS_INNER} className="stroke-border" />
-            <circle r={STARS_INNER} className="stroke-border" />
-            {constellations.map(({ name, from }) => {
-              const [[x1, y1], [x2, y2]] = [point(from, STARS_INNER), point(from, SIGNS_INNER)]
-              return <line key={name} x1={x1} y1={y1} x2={x2} y2={y2} strokeDasharray="3 2" />
-            })}
-          </g>
-          <g className="fill-secondary text-figure-xs italic">
-            {constellations
-              .filter(({ from, to }) => to - from > NAME_DEGREES)
-              .map(({ name, from, to }) => (
-                <RingText key={name} longitude={(from + to) / 2} radius={(STARS_INNER + SIGNS_INNER) / 2}>
-                  {name}
-                </RingText>
-              ))}
-          </g>
-          <path
-            aria-hidden="true"
-            className="stroke-secondary/60"
-            strokeWidth="1"
-            d={Array.from({ length: 72 }, (_, i) => {
-              const [[x1, y1], [x2, y2]] = [point(i * 5, STARS_INNER), point(i * 5, STARS_INNER - (i % 6 ? 4 : 9))]
-              return `M${x1.toFixed(2)} ${y1.toFixed(2)}L${x2.toFixed(2)} ${y2.toFixed(2)}`
-            }).join('')}
-          />
-
-          <Marker longitude={sun.longitude} track={SUN_TRACK} glideSeconds={glideSeconds}>
-            <SunMark radius={7} />
-          </Marker>
-          <Marker longitude={moon.longitude} track={MOON_TRACK} glideSeconds={glideSeconds}>
-            <g transform="scale(0.24)">
-              <MoonShape illumination={illumination} waxing={waxing} />
-            </g>
-          </Marker>
-
-          <g textAnchor="middle" className="pointer-events-none" aria-hidden="true">
-            <text y="-8" className="fill-highlight font-display text-figure-lg font-medium">
-              {signs ? named : moon.constellation}
-            </text>
-            <text y="12" className="fill-secondary text-figure">
-              {signs ? `${start}° to ${start + SIGN_DEGREES}°` : 'behind the Moon'}
-            </text>
-            <text y="28" className="fill-secondary text-figure">
-              {signs && named === moonSign.sign ? 'Moon here' : ''}
-            </text>
-          </g>
-        </m.svg>
+          <svg
+            viewBox={`${-HALF} ${-HALF} ${2 * HALF} ${2 * HALF}`}
+            role="group"
+            aria-label={`Zodiac wheel. The Moon is at ecliptic longitude ${formatAngle(moon.longitude)}, the Sun at ${formatAngle(sun.longitude)}.`}
+            className="size-full select-none"
+          >
+            <WheelFrame />
+            <StarChart year={year} />
+            <LitFigure year={year} name={moon.constellation} />
+            <ConstellationRing year={year} onTarget={setTarget} />
+            <DegreeScale />
+            {signs ? (
+              <>
+                <Highlight sign={active} />
+                <SignRing active={active} moonSign={moonSign} onChoose={onChoose} onTarget={setTarget} />
+              </>
+            ) : (
+              <SeasonRing />
+            )}
+            <Marker {...sun} glideSeconds={glideSeconds} className="text-solar" onHover={(on) => setTarget(on ? { kind: 'sun' } : null)}>
+              <SunFace />
+            </Marker>
+            <Marker {...moon} glideSeconds={glideSeconds} className="text-primary" onHover={(on) => setTarget(on ? { kind: 'moon' } : null)}>
+              <circle r="12.5" className="fill-background stroke-current" strokeWidth="0.75" />
+              <g transform="scale(0.2)">
+                <MoonShape illumination={illumination} waxing={waxing} textured />
+              </g>
+            </Marker>
+            <Centre moon={moon} sign={signs ? active : null} />
+          </svg>
+          {target && (signs || target.kind !== 'sign') && (
+            <Tooltip target={target} positions={positions} year={year} signs={signs} illumination={illumination} />
+          )}
+        </m.div>
       </div>
     </div>
   )
 }
 
+/** A pane of light over one sign. It travels around the ring to the next. */
+function Highlight({ sign }: { sign: SignName }) {
+  const angle = useUnbrokenAngle(TROPICAL_SIGNS.indexOf(sign) * SIGN_DEGREES)
+  return (
+    <path
+      d={ringPath(0.4, SIGN_DEGREES - 0.4, { inner: SIGNS.inner + 1.5, outer: SIGNS.outer - 1 })}
+      style={{ rotate: `${-angle}deg` }}
+      className="fill-celestial/12 stroke-celestial/80 transition-[rotate] duration-500 ease-out motion-reduce:transition-none"
+      strokeWidth="1"
+      strokeLinejoin="round"
+    />
+  )
+}
+
+/** Fine rays of two lengths around an engraved disc. */
+const RAYS = Array.from({ length: 24 }, (_, i) => {
+  const angle = (i * Math.PI) / 12
+  const [x, y] = [Math.cos(angle), Math.sin(angle)]
+  const end = i % 2 ? 11 : 13.5
+  return `M${(x * 9).toFixed(2)} ${(y * 9).toFixed(2)}L${(x * end).toFixed(2)} ${(y * end).toFixed(2)}`
+}).join('')
+
+function SunFace() {
+  return (
+    <>
+      <circle r="13.5" className="fill-background/80" />
+      <circle r="4.5" className="fill-current" />
+      <circle r="7" className="fill-none stroke-current" strokeWidth="1" />
+      <path d={RAYS} className="stroke-current" strokeWidth="0.8" strokeLinecap="round" />
+    </>
+  )
+}
+
 interface MarkerProps {
   longitude: number
-  track: number
+  latitude: number
   glideSeconds: number
+  className: string
+  onHover: (on: boolean) => void
   children: ReactNode
 }
 
-/** A body on its track with a pointer to the scale. It glides along the wheel, never across it. */
-function Marker({ longitude, track, glideSeconds, children }: MarkerProps) {
+/** A body at its place on the chart, with a hand to the scale. It glides along the wheel, never across it. */
+function Marker({ longitude, latitude, glideSeconds, className, onHover, children }: MarkerProps) {
   const angle = useUnbrokenAngle(longitude)
+  const radius = toChartRadius(latitude)
   const transition = glideSeconds ? `rotate ${glideSeconds}s linear` : 'rotate 0.5s ease-out'
+  const tip = SCALE.inner + 1
   return (
-    <g style={{ rotate: `${-angle}deg`, transition }} className="pointer-events-none motion-reduce:transition-none!">
-      <line x1={-track - 13} x2={-STARS_INNER} className="stroke-highlight" strokeWidth="1.5" />
-      <g transform={`translate(${-track} 0)`}>
+    <g style={{ rotate: `${-angle}deg`, transition }} className={`${className} motion-reduce:transition-none!`}>
+      <g className="pointer-events-none">
+        <line x1={-radius - 14} x2={-tip} className="stroke-current" strokeWidth="0.9" />
+        <path d={`M${-tip + 7}-2.5 ${-tip} 0 ${-tip + 7} 2.5Z`} className="fill-current" />
+      </g>
+      <g transform={`translate(${-radius} 0)`} onPointerEnter={() => onHover(true)} onPointerLeave={() => onHover(false)}>
         <g style={{ rotate: `${angle}deg`, transition }} className="motion-reduce:transition-none!">
           {children}
         </g>
       </g>
     </g>
+  )
+}
+
+/** The sign to read about, or without signs the constellation behind the Moon. */
+function Centre({ moon, sign }: { moon: ZodiacPositions['moon']; sign: SignName | null }) {
+  const place = toSignPosition(moon.longitude)
+  const start = sign ? TROPICAL_SIGNS.indexOf(sign) * SIGN_DEGREES : 0
+  const range = sign && sign !== place.sign ? `${start}° to ${start + SIGN_DEGREES}°` : null
+  return (
+    <g textAnchor="middle" className="pointer-events-none" aria-hidden="true">
+      <AnimatePresence initial={false}>
+        <m.g
+          key={sign ?? `the constellation ${moon.constellation}`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.25 }}
+        >
+          {sign && (
+            <g className="text-celestial">
+              <ZodiacSymbol sign={sign} transform="translate(0 -22) scale(1.15)" />
+            </g>
+          )}
+          <text y={sign ? 9 : -4} className="fill-highlight font-display text-figure-lg font-medium">
+            {sign ?? moon.constellation}
+          </text>
+        </m.g>
+      </AnimatePresence>
+      {!sign && (
+        <text y="12" className="fill-secondary text-figure">
+          behind the Moon
+        </text>
+      )}
+      <text y={sign ? 26 : 28} className="fill-primary text-figure compact:text-figure-md">
+        {sign && !range && <tspan className="compact:hidden">Moon at </tspan>}
+        {range ?? formatAngle(sign ? place.degrees : moon.longitude)}
+      </text>
+    </g>
+  )
+}
+
+interface TooltipProps {
+  target: WheelTarget
+  positions: ZodiacPositions
+  year: number
+  signs: boolean
+  illumination: number
+}
+
+/** Beside what it describes, on the side of the centre, so that it stays inside the wheel. */
+function Tooltip({ target, positions, year, signs, illumination }: TooltipProps) {
+  const describe = (): { longitude: number; radius: number; title: string; lines: string[] } => {
+    if (target.kind === 'sign') {
+      const start = TROPICAL_SIGNS.indexOf(target.name) * SIGN_DEGREES
+      return {
+        longitude: start + SIGN_DEGREES / 2,
+        radius: SIGNS.inner,
+        title: target.name,
+        lines: ['Tropical sign', `${start}° to ${start + SIGN_DEGREES}°, an equal twelfth`],
+      }
+    }
+    if (target.kind === 'constellation') {
+      const { from, to } = getEclipticConstellations(year).find(({ name }) => name === target.name)!
+      return {
+        longitude: (from + to) / 2,
+        radius: STARS.inner,
+        title: target.name,
+        lines: ['Constellation, IAU boundary', `${from.toFixed(1)}° to ${normalizeDegrees(to).toFixed(1)}°, ${(to - from).toFixed(1)}° wide`],
+      }
+    }
+    const { longitude, latitude, constellation } = positions[target.kind]
+    const { sign, degrees } = toSignPosition(longitude)
+    const isMoon = target.kind === 'moon'
+    return {
+      longitude,
+      radius: toChartRadius(latitude) - 14,
+      title: isMoon ? `Moon, ${Math.round(illumination * 100)}% lit` : 'Sun',
+      lines: [signs ? `${formatAngle(degrees)} in the sign ${sign}` : `Longitude ${formatAngle(longitude)}`, `In front of ${constellation}`],
+    }
+  }
+  const { longitude, radius, title, lines } = describe()
+  const [x, y] = point(longitude, radius)
+  return (
+    <div
+      aria-hidden="true"
+      style={{
+        left: `${50 + (x / HALF) * 50}%`,
+        top: `${50 + (y / HALF) * 50}%`,
+        translate: `${-50 - (x / HALF) * 50}% ${y < 0 ? '0.375rem' : 'calc(-100% - 0.375rem)'}`,
+      }}
+      className="pointer-events-none absolute z-10 rounded-lg border border-orbit bg-elevated/95 px-3 py-2 text-xs whitespace-nowrap text-primary light-up"
+    >
+      <p className="font-display text-sm font-medium text-highlight">{title}</p>
+      {lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </div>
   )
 }

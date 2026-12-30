@@ -47,6 +47,12 @@ const SCIENTIFIC_ATTRIBUTIONS: readonly AttributionItem[] = [
     license: 'Public domain (NASA)',
   },
   {
+    name: 'd3-celestial (Olaf Frohn)',
+    purpose: 'Star positions and lines of the constellation figures in Zodiac mode.',
+    url: 'https://github.com/ofrohn/d3-celestial',
+    license: 'BSD 3-Clause License',
+  },
+  {
     name: 'python-holidays (Thai lunar year table)',
     purpose: 'Published Thai lunar calendar year types (1998–2029), cross-checked against Suriyayatra rules.',
     url: 'https://github.com/vacanza/holidays',

@@ -4,6 +4,9 @@
 @custom-variant wide (@media (min-aspect-ratio: 1/1));
 @custom-variant max-wide (@media not all and (min-aspect-ratio: 1/1));
 
+/* A drawing in a small stage. It then shows less, and larger. */
+@custom-variant compact (@container (max-width: 30rem) or (max-height: 30rem));
+
 /* Built by scripts/build-fonts.py. index.html preloads the two that every page needs. */
 @font-face {
   font-family: 'Space Grotesk';
@@ -66,6 +69,10 @@
   --moon-surface: #11141d;
   --moon-elevated: #191d29;
   --moon-border: #282d3a;
+  /* For the zodiac wheel: the Sun, what is selected on it, and its engraved lines. */
+  --moon-solar: #dcc38c;
+  --moon-celestial: #aab7ff;
+  --moon-orbit: #343b4a;
 
   /* The shared picture reads the first two as well. */
   --moon-font-display: 'Space Grotesk', 'Space Grotesk Fallback', 'Noto Sans Thai', system-ui, sans-serif;
@@ -83,6 +90,9 @@
   --color-surface: var(--moon-surface);
   --color-elevated: var(--moon-elevated);
   --color-border: var(--moon-border);
+  --color-solar: var(--moon-solar);
+  --color-celestial: var(--moon-celestial);
+  --color-orbit: var(--moon-orbit);
   --font-sans: var(--moon-font-body);
   --font-display: var(--moon-font-display);
 
@@ -97,12 +107,15 @@
   --text-display--line-height: 1.08;
   --text-display--letter-spacing: -0.03em;
   /* In the units of a drawing, which scales as a whole. */
+  --text-figure-2xs: 7px;
   --text-figure-xs: 9px;
   --text-figure-sm: 10px;
   --text-figure: 11px;
+  --text-figure-md: 13px;
   --text-figure-lg: 17px;
   --tracking-display: -0.01em;
   --tracking-overline: 0.04em;
+  --tracking-engraved: 0.06em;
 }
 
 @layer base {

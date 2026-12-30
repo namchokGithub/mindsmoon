@@ -7,12 +7,15 @@ import {
   GeoVector,
   RotateVector,
   Rotation_ECT_EQJ,
+  Rotation_EQJ_ECT,
   Spherical,
   SearchSunLongitude,
+  SphereFromVector,
   SunPosition,
   VectorFromSphere,
   type Vector,
 } from 'astronomy-engine'
+import figureLines from './constellation-lines.json'
 
 const SIGNS = [
   'Aries',
@@ -129,6 +132,44 @@ export function getEclipticConstellations(year: number): readonly ConstellationS
   const spans = edges.map(({ name, from }, i) => ({ name, from, to: edges[i + 1]?.from ?? edges[0]!.from + 360 }))
   spanCache.set(year, spans)
   return spans
+}
+
+/** A star on the ecliptic grid of a date, in degrees. */
+export interface StarPosition {
+  readonly longitude: number
+  readonly latitude: number
+}
+
+export interface ConstellationFigure {
+  readonly name: string
+  /** Each line runs from star to star. */
+  readonly lines: readonly (readonly StarPosition[])[]
+}
+
+const figureCache = new Map<number, readonly ConstellationFigure[]>()
+
+/**
+ * The traditional star figures of those constellations, at the real places of their stars. The figures
+ * are a drawing habit, unlike the boundaries. Precession is included, the stars' own small motion is not.
+ */
+export function getConstellationFigures(year: number): readonly ConstellationFigure[] {
+  const known = figureCache.get(year)
+  if (known) return known
+  const time = new Date(Date.UTC(year, 6, 1))
+  const toDate = Rotation_EQJ_ECT(time)
+  const figures = Object.entries(figureLines).map(([name, lines]) => ({
+    name,
+    lines: lines.map((line) =>
+      line.map(([ra, dec]) => {
+        const { lon, lat } = SphereFromVector(
+          RotateVector(toDate, VectorFromSphere(new Spherical(dec!, ra!, 1), time)),
+        )
+        return { longitude: normalizeDegrees(lon), latitude: lat }
+      }),
+    ),
+  }))
+  figureCache.set(year, figures)
+  return figures
 }
 
 /** When the Sun enters and leaves a sign: its passage in progress, or else the one that begins in that year. */

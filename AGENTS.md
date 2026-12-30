@@ -102,7 +102,7 @@ scripts/        # Texture, font and mascot build scripts (Python, run with uv)
 - Respect `prefers-reduced-motion` in both Motion and the 3D viewer.
 - Build every control as a custom component. Do not use native `<select>`, `<input>`, or `title` tooltips; use `Picker`, `DateField`, `YearTimeline`, `Sheet`, and the `tooltip` utility, and keep their keyboard and ARIA support.
 - Use the text roles (`type-*`) and sizes in `src/index.css`, never a size or font of your own. Mark Thai text with `lang="th"`.
-- Use the design tokens in `src/index.css`. Reserve the accent color for selected and active states, and keep the lunar surface in natural grayscale.
+- Use the design tokens in `src/index.css`. Reserve the accent color for selected and active states (`celestial` on the zodiac wheel), and keep the lunar surface in natural grayscale.
 
 ## Working Conventions
 

@@ -34,8 +34,8 @@ export default function ZodiacPanel({ moment, astrology, chosen, onChoose, onAst
         {astrology ? (
           <>
             The outer ring holds the tropical signs, twelve equal parts counted from the March equinox. The inner ring
-            holds the real constellations. The Earth’s axis has drifted since the signs were named, so the two no longer
-            match.
+            holds the real constellations, by their official boundaries. The Earth’s axis has drifted since the signs
+            were named, so the two no longer match.
           </>
         ) : (
           <>
@@ -43,6 +43,10 @@ export default function ZodiacPanel({ moment, astrology, chosen, onChoose, onAst
             are thirteen, of unequal width. Degrees count from the March equinox.
           </>
         )}
+      </p>
+      <p className="mt-2 text-xs text-secondary">
+        Inside the rings, stars stand at their true places, with north toward the centre. The Sun and the Moon are not
+        to scale.
       </p>
       {astrology && <Tradition sign={chosen ?? moonSign} moment={moment} moonHere={(chosen ?? moonSign) === moonSign} />}
       {astrology && (
