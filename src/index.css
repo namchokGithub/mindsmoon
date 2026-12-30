@@ -184,6 +184,20 @@
   }
 }
 
+@keyframes twinkle {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@utility twinkle {
+  animation: twinkle 4s ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 /* Loading. index.html uses these too, so they work before any script has loaded. */
 @keyframes appear {
   from {
