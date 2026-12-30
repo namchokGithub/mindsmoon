@@ -37,6 +37,7 @@ import { MoonFaceDefs } from "./components/MoonIcon";
 import { MoonStage, type Perspective } from "./components/MoonStage";
 import { PlaceSheet } from "./components/PlaceSheet";
 import { PlaybackBar } from "./components/PlaybackBar";
+import { FooterSocialLinks } from "./components/ProjectLinks";
 import { ShareSheet } from "./components/ShareSheet";
 import { Starfield } from "./components/Starfield";
 import { YearTimeline } from "./components/YearTimeline";
@@ -414,6 +415,7 @@ export function App() {
                 onChange={(next) => show(atSameClock(next, moment))}
               />
             </div>
+            <FooterSocialLinks />
           </div>
         </main>
         {sheet === "cycle" && (

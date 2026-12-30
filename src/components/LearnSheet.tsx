@@ -7,6 +7,7 @@ import { ASTROLOGY_SOURCES, FACT_SOURCES, LESSONS, MOON_FACTS, type DiagramName,
 import type { Mode } from '../modes'
 import { Icon, ICONS, Switch, Tabs } from './controls'
 import { MoonIcon } from './MoonIcon'
+import { ExternalLinkIcon, GitHubIcon, LinkedInIcon, PROJECT_LINKS } from './ProjectLinks'
 import { Sheet } from './Sheet'
 
 const LunarDiagram = lazy(() => import('./LunarDiagrams'))
@@ -66,6 +67,7 @@ export function LearnSheet({ phase, astrology, onAstrologyChange, onExplore, onC
         ) : (
           <Astrology shown={astrology} onShownChange={onAstrologyChange} onExplore={onExplore} />
         )}
+        <ProjectCredits />
       </m.div>
     </Sheet>
   )
@@ -216,5 +218,47 @@ function Sources({ sources }: { sources: readonly Source[] }) {
         ))}
       </ul>
     </div>
+  )
+}
+
+function ProjectCredits() {
+  return (
+    <section aria-label="Project credits" className="mt-6 border-t border-border/60 pt-4">
+      <h3 className="text-xs font-medium tracking-wide text-secondary uppercase">Project credits</h3>
+      <p className="mt-2 text-sm font-semibold text-highlight">MindsMoon</p>
+      <p className="mt-1 text-xs leading-relaxed text-secondary">
+        An interactive 3D lunar calendar for exploring the Moon’s phases, orbit, and eclipses from 1998 to 2100.
+      </p>
+      <div className="mt-3 flex items-baseline justify-between gap-2 text-xs">
+        <span className="text-secondary">Creator &amp; Developer</span>
+        <span className="font-medium text-primary">Namchok Singhachai</span>
+      </div>
+      <div className="mt-3 flex items-center gap-2">
+        <a
+          href={PROJECT_LINKS.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="MindsMoon GitHub repository"
+          className="tooltip inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 bg-elevated/40 px-3 text-xs font-medium text-primary transition-colors hover:border-border hover:bg-elevated hover:text-highlight"
+        >
+          <GitHubIcon className="size-3.5 shrink-0" />
+          <span>GitHub</span>
+          <ExternalLinkIcon className="size-3 shrink-0 text-secondary" />
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+        <a
+          href={PROJECT_LINKS.linkedin}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Namchok Singhachai LinkedIn profile"
+          className="tooltip inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 bg-elevated/40 px-3 text-xs font-medium text-primary transition-colors hover:border-border hover:bg-elevated hover:text-highlight"
+        >
+          <LinkedInIcon className="size-3.5 shrink-0" />
+          <span>LinkedIn</span>
+          <ExternalLinkIcon className="size-3 shrink-0 text-secondary" />
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      </div>
+    </section>
   )
 }
