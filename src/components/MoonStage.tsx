@@ -7,8 +7,9 @@ import type { SurfaceFeature } from '../surface/features'
 import { useReducedMotion } from '../use-reduced-motion'
 import type { Stage, ViewerActions } from '../viewer/CameraRig'
 import type { Projection } from '../viewer/Moon'
+import { FLIGHT_SECONDS } from '../viewer/flight'
 import type MoonViewer from '../viewer/MoonViewer'
-import { toViewFrame } from '../viewer/view-frame'
+import { toViewFrame, toWelcomeFrame } from '../viewer/view-frame'
 import { IconButton, ICONS, Tabs, TextButton } from './controls'
 import { MoonPlaceholder } from './MoonPlaceholder'
 import type { MarkerLayer } from './SurfaceMarkers'
@@ -95,6 +96,23 @@ function useStage(layer: HTMLElement | null, disc: HTMLElement | null): Stage | 
   return stage
 }
 
+/** The time of a flight that `welcome` has just started or ended, then zero. */
+function useFlight(welcome: boolean): number {
+  const [from, setFrom] = useState(welcome)
+  const [flying, setFlying] = useState(false)
+  // Set while rendering, so that the new target and its flight reach the viewer together.
+  if (from !== welcome) {
+    setFrom(welcome)
+    setFlying(true)
+  }
+  useEffect(() => {
+    if (!flying) return
+    const timer = setTimeout(() => setFlying(false), FLIGHT_SECONDS * 1000)
+    return () => clearTimeout(timer)
+  }, [flying, from])
+  return flying ? FLIGHT_SECONDS : 0
+}
+
 export type Perspective = 'earth' | 'sky'
 
 interface MoonStageProps {
@@ -110,6 +128,9 @@ interface MoonStageProps {
   /** Keeps the flat Moon and downloads nothing more. */
   simple: boolean
   onSimpleChange: (simple: boolean) => void
+  /** The welcome covers the page, and the Moon takes the place of `horizon` in it. */
+  welcome: boolean
+  horizon: HTMLElement | null
 }
 
 const PERSPECTIVES: readonly { value: Perspective; text: string }[] = [
@@ -118,13 +139,17 @@ const PERSPECTIVES: readonly { value: Perspective; text: string }[] = [
 ]
 
 export function MoonStage(props: MoonStageProps) {
-  const { phase, orientation, perspective, glideSeconds, onPerspectiveChange, surface, onFeature, simple, onSimpleChange } = props
+  const { phase, orientation, perspective, glideSeconds, onPerspectiveChange, surface, onFeature, simple, onSimpleChange, welcome, horizon } = props
   const [layer, setLayer] = useState<HTMLElement | null>(null)
   const [disc, setDisc] = useState<HTMLElement | null>(null)
   const viewer = useRef<ViewerActions>(null)
-  const stage = useStage(layer, disc)
+  const stage = useStage(layer, welcome ? horizon : disc)
+  const flightSeconds = useFlight(welcome)
   const animate = !useReducedMotion()
-  const frame = useMemo(() => toViewFrame(orientation), [orientation])
+  const frame = useMemo(() => {
+    const fromEarth = toViewFrame(orientation)
+    return welcome ? toWelcomeFrame(fromEarth) : fromEarth
+  }, [orientation, welcome])
 
   const { Viewer, state, attempt, onReady, onError, retry } = useViewer(!simple)
   const ready = Viewer !== null && state === 'ready'
@@ -140,6 +165,12 @@ export function MoonStage(props: MoonStageProps) {
     wasExploring.current = exploring
   }, [exploring])
 
+  const wasWelcome = useRef(welcome)
+  useEffect(() => {
+    if (wasWelcome.current !== welcome) viewer.current?.resetCamera()
+    wasWelcome.current = welcome
+  }, [welcome])
+
   const markers = useRef<MarkerLayer>(null)
   /** Kept for markers that load after the last drawing. */
   const projection = useRef<Projection | null>(null)
@@ -153,7 +184,7 @@ export function MoonStage(props: MoonStageProps) {
       {/* The canvas spans the page so a zoomed Moon is never cropped. Input goes to the disc below. */}
       <div
         ref={setLayer}
-        className="pointer-events-none absolute inset-x-0 top-0 h-[calc(46svh+3.5rem)] md:h-[calc(48svh+3.5rem)] lg:h-full"
+        className="moon-sky pointer-events-none absolute inset-x-0 top-0"
       >
         {stage && (late || simple || state === 'failed') && (
           <MoonPlaceholder
@@ -162,8 +193,9 @@ export function MoonStage(props: MoonStageProps) {
             evenLight={surface?.evenLight ?? false}
             preview={preview}
             covered={ready}
-            loading={!simple && state !== 'failed' && (!ready || detail.status === 'loading')}
+            loading={!welcome && !simple && state !== 'failed' && (!ready || detail.status === 'loading')}
             progress={detail.status === 'loading' ? detail.progress : 1}
+            flightSeconds={animate ? flightSeconds : 0}
           />
         )}
         {Viewer && stage && disc && pictures && (late || complete) && (
@@ -179,6 +211,7 @@ export function MoonStage(props: MoonStageProps) {
                 input={disc}
                 animate={animate}
                 glideSeconds={glideSeconds}
+                flightSeconds={flightSeconds}
                 focus={surface?.choice ?? null}
                 evenLight={surface?.evenLight ?? false}
                 onReady={onReady}
@@ -188,7 +221,7 @@ export function MoonStage(props: MoonStageProps) {
           </ErrorBoundary>
         )}
       </div>
-      <div className="pointer-events-none relative flex flex-col items-center pt-10 [grid-area:stage]">
+      <div className="reveal pointer-events-none relative flex flex-col items-center pt-10 [--reveal-delay:0.9s] [grid-area:stage]">
         <div className="@container-size grid w-full flex-1 place-items-center">
           <div
             ref={setDisc}

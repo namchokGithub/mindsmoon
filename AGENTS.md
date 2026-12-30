@@ -15,6 +15,7 @@ Shared instructions for AI coding agents working in this repository, regardless 
 - **Description:** Client-side, single-page 3D lunar calendar covering 1998-01-01 to 2100-12-31. No backend, database, authentication, or routing.
 - **Core Features (P1, implemented):** 3D Moon viewer, date navigation, monthly calendar, yearly calendar, lunar information panel.
 - **P2, implemented:** Playback, lunar events, Thai lunar calendar, observer location, Birthday Moon, Compare Moons, Share My Moon.
+- **Welcome, implemented:** Opening page with the mascot, over the explorer and with the same 3D Moon. Skipped by choice and by shared links.
 - **P3, implemented:** Modes for Moon, Orbit, Zodiac, Surface and Eclipse, a lunar cycle chart, and astronomy and astrology information.
 
 ## Tech Stack
@@ -24,6 +25,7 @@ Shared instructions for AI coding agents working in this repository, regardless 
 - **UI & Styling:** Tailwind CSS 4 (CSS-first configuration in `src/index.css`), Motion
 - **3D:** Three.js, React Three Fiber, Drei
 - **Astronomy:** Astronomy Engine
+- **Mascot:** lottie-web (light SVG player), loaded only by `src/components/Mascot.tsx`
 - **State Management:** React state in `src/App.tsx`, with preferences in `localStorage` through `src/preferences.ts`; no library
 - **Testing:** Vitest
 - **Package Manager:** pnpm
@@ -56,7 +58,7 @@ src/
   orbit/        # WebGL scene of the Sun, Earth and Moon. Lazy-loaded
   viewer/       # WebGL Moon: view geometry, shader, camera. Lazy-loaded
   components/   # Calendars, controls, information panels, sheets, star background
-  assets/       # Generated textures and fonts. Rebuild with the scripts in scripts/, do not edit by hand
+  assets/       # Generated textures, fonts and mascot. Rebuild with the scripts in scripts/, do not edit by hand
   App.tsx       # Owns the selected moment, playback, the mode and the open sheet
   modes.ts      # Exploration modes and the state of the surface explorer
   lessons.ts    # Texts, facts and sources of the About the Moon panel
@@ -65,7 +67,7 @@ src/
   format.ts     # Display formatting
   index.css     # Design tokens and page layouts
 public/         # Favicon and Cloudflare Pages headers
-scripts/        # Texture and font build scripts (Python, run with uv)
+scripts/        # Texture, font and mascot build scripts (Python, run with uv)
 ```
 
 ## Architecture Rules
@@ -96,7 +98,7 @@ scripts/        # Texture and font build scripts (Python, run with uv)
 - Use WebGL only for the main Moon and the orbit scene, and mount only the scene of the current mode. Draw every other Moon with SVG or Canvas 2D.
 - Keep the 3D canvas on `frameloop="demand"` and stop requesting frames once motion settles.
 - Keep Three.js out of the main bundle. Only modules under `src/viewer/` and `src/orbit/` that load on demand may import it.
-- Show loading progress only from bytes received, never estimated. Keep the layout and ring in `index.html` the same as in `MoonStage` and `MoonPlaceholder`.
+- Show loading progress only from bytes received, never estimated. Keep the layout and ring in `index.html` the same as in `MoonStage` and `MoonPlaceholder`, and its welcome the same as in `Welcome`.
 - Respect `prefers-reduced-motion` in both Motion and the 3D viewer.
 - Build every control as a custom component. Do not use native `<select>`, `<input>`, or `title` tooltips; use `Picker`, `DateField`, `YearTimeline`, `Sheet`, and the `tooltip` utility, and keep their keyboard and ARIA support.
 - Use the text roles (`type-*`) and sizes in `src/index.css`, never a size or font of your own. Mark Thai text with `lang="th"`.

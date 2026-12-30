@@ -1,10 +1,16 @@
-import { domAnimation, LazyMotion, MotionConfig } from "motion/react";
+import {
+  AnimatePresence,
+  domAnimation,
+  LazyMotion,
+  MotionConfig,
+} from "motion/react";
 import {
   lazy,
   Suspense,
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -40,6 +46,7 @@ import { PlaybackBar } from "./components/PlaybackBar";
 import { FooterSocialLinks } from "./components/ProjectLinks";
 import { ShareSheet } from "./components/ShareSheet";
 import { Starfield } from "./components/Starfield";
+import { Welcome } from "./components/Welcome";
 import { YearTimeline } from "./components/YearTimeline";
 import { ErrorBoundary } from "./error-boundary";
 import { toBuddhistYear } from "./format";
@@ -116,6 +123,18 @@ export function App() {
   const [preferences, updatePreferences] = usePreferences();
   const { view, thai, astrology, simpleMoon, interval, speed } = preferences;
 
+  /** Covers the explorer, which is already there and shares its Moon. A link to a date goes straight to it. */
+  const [welcome, setWelcome] = useState(
+    linked === null && preferences.welcome,
+  );
+  const [horizon, setHorizon] = useState<HTMLElement | null>(null);
+  const page = useRef<HTMLElement>(null);
+  const begin = useCallback(() => {
+    setWelcome(false);
+    // The button goes away, and would take the keyboard focus with it.
+    page.current?.focus({ preventScroll: true });
+  }, []);
+
   const music = useMusic(preferences.music, (next) =>
     updatePreferences({ music: next }),
   );
@@ -176,9 +195,9 @@ export function App() {
     return () => clearTimeout(timer);
   }, [playing, journey, interval, speed, go]);
 
-  // Space plays and pauses, except in a sheet, which covers the controls.
+  // Space plays and pauses, except in a sheet or the welcome, which cover the controls.
   useEffect(() => {
-    if (sheet) return;
+    if (sheet || welcome) return;
     // Browsers count a clicked button as :focus-visible once a key goes down, so this keeps its own record.
     let clicked = true;
     const onPointerDown = () => {
@@ -211,7 +230,7 @@ export function App() {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [sheet]);
+  }, [sheet, welcome]);
 
   const close = () => {
     setSheet(null);
@@ -276,6 +295,8 @@ export function App() {
         }}
         surface={mode === "surface" ? surface : null}
         simple={simpleMoon}
+        welcome={welcome}
+        horizon={horizon}
         onSimpleChange={(next) => updatePreferences({ simpleMoon: next })}
         onFeature={(feature) =>
           setSurface((latest) => ({ ...latest, choice: { feature } }))
@@ -290,8 +311,11 @@ export function App() {
         <Starfield />
         <MoonFaceDefs />
         <main
+          ref={page}
+          tabIndex={-1}
           data-view={view}
-          className="app-grid relative overflow-x-clip min-h-dvh gap-x-8 px-4 pb-4 lg:pb-2 max-lg:gap-y-6 sm:px-6 lg:px-8">
+          data-welcome={welcome ? "" : undefined}
+          className="app-grid outline-none relative overflow-x-clip min-h-dvh gap-x-8 px-4 pb-4 lg:pb-2 max-lg:gap-y-6 sm:px-6 lg:px-8">
           {/* Keyed, so that a mode that could not load leaves the others usable. */}
           <ErrorBoundary
             key={mode === "surface" ? "moon" : mode}
@@ -306,7 +330,7 @@ export function App() {
               {stages[mode]()}
             </Suspense>
           </ErrorBoundary>
-          <div className="z-1 self-start justify-self-center rounded-full bg-background/85 [grid-area:stage]">
+          <div className="reveal z-1 self-start justify-self-center rounded-full bg-background/85 [--reveal-delay:0.75s] [grid-area:stage]">
             <Tabs
               label="Explore"
               value={mode}
@@ -314,8 +338,20 @@ export function App() {
               onChange={setMode}
             />
           </div>
-          <header className="pointer-events-none relative flex h-14 items-center justify-between [grid-area:header]">
-            <h1 className="type-title">MindsMoon</h1>
+          <header className="reveal pointer-events-none relative flex h-14 items-center justify-between [--reveal-delay:0.6s] [grid-area:header]">
+            <h1 className="type-title">
+              <button
+                type="button"
+                aria-label="MindsMoon, open the welcome page"
+                onClick={() => {
+                  setPlaying(false);
+                  setMode("moon");
+                  setWelcome(true);
+                }}
+                className="pointer-events-auto rounded-sm">
+                MindsMoon
+              </button>
+            </h1>
             <nav aria-label="Tools" className="pointer-events-auto -mr-2 flex">
               <button
                 ref={music.button}
@@ -392,7 +428,7 @@ export function App() {
             onViewChange={(next) => updatePreferences({ view: next })}
             onThaiChange={(next) => updatePreferences({ thai: next })}
           />
-          <div className="sticky bottom-0 z-10 flex items-center gap-x-3 bg-background py-2 [grid-area:timeline] max-md:flex-wrap max-md:gap-x-0 max-lg:-mx-4 max-lg:px-4 max-sm:px-2 lg:rounded-2xl lg:static lg:mt-4 lg:py-0 lg:bg-background/85">
+          <div className="reveal sticky bottom-0 z-10 [--reveal-delay:1.3s] flex items-center gap-x-3 bg-background py-2 [grid-area:timeline] max-md:flex-wrap max-md:gap-x-0 max-lg:-mx-4 max-lg:px-4 max-sm:px-2 lg:rounded-2xl lg:static lg:mt-4 lg:py-0 lg:bg-background/85">
             <PlaybackBar
               journey={journey}
               playing={playing}
@@ -418,6 +454,17 @@ export function App() {
             <FooterSocialLinks />
           </div>
         </main>
+        <AnimatePresence>
+          {welcome && (
+            <Welcome
+              year={today.year}
+              skipped={!preferences.welcome}
+              onSkippedChange={(next) => updatePreferences({ welcome: !next })}
+              onHorizon={setHorizon}
+              onBegin={begin}
+            />
+          )}
+        </AnimatePresence>
         {sheet === "cycle" && (
           <CycleSheet moment={moment} onMoment={show} onClose={close} />
         )}

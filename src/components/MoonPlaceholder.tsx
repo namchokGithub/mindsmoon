@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { drawDisc } from '../moon-disc'
 import type { Stage } from '../viewer/CameraRig'
+import { flightStep } from '../viewer/flight'
 import type { Preview } from '../viewer/moon-textures'
-import type { ViewFrame } from '../viewer/view-frame'
+import { turnFrame, type ViewFrame } from '../viewer/view-frame'
 
 /** Small, because it is redrawn during playback and the surface it shows is coarser than this. */
 const PIXELS = 384
@@ -20,27 +21,46 @@ interface MoonPlaceholderProps {
   covered: boolean
   loading: boolean
   progress: number | null
+  /** Move and turn to a new stage and frame over this time, like the 3D Moon. Zero jumps. */
+  flightSeconds: number
 }
 
 /**
  * The Moon until the 3D one takes its place, or for good in simple mode. The dark disc and the ring
  * repeat the ones in index.html. The same surface and light as in 3D make the change hard to see.
  */
-export function MoonPlaceholder({ stage, frame, evenLight, preview, covered, loading, progress }: MoonPlaceholderProps) {
+export function MoonPlaceholder({ stage, frame, evenLight, preview, covered, loading, progress, flightSeconds }: MoonPlaceholderProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const shown = useRef(frame)
   useEffect(() => {
     if (!preview || covered) return
     const context = canvas.current!.getContext('2d')!
     const image = context.createImageData(PIXELS, PIXELS)
-    drawDisc(image.data, PIXELS, preview.map, evenLight ? { ...frame, ...EVEN_LIGHT } : frame)
-    context.putImageData(image, 0, 0)
-  }, [preview, covered, frame, evenLight])
+    const draw = (next: ViewFrame) => {
+      shown.current = next
+      drawDisc(image.data, PIXELS, preview.map, evenLight ? { ...next, ...EVEN_LIGHT } : next)
+      context.putImageData(image, 0, 0)
+    }
+    if (flightSeconds === 0) {
+      draw(frame)
+      return
+    }
+    const start = performance.now()
+    let last = start
+    let request = requestAnimationFrame(function fly(now) {
+      const step = flightStep((now - start) / 1000, (now - last) / 1000, flightSeconds)
+      last = now
+      draw(turnFrame(shown.current, frame, step))
+      if (step < 1) request = requestAnimationFrame(fly)
+    })
+    return () => cancelAnimationFrame(request)
+  }, [preview, covered, frame, evenLight, flightSeconds])
 
   return (
     <div
       aria-hidden="true"
-      style={{ left: stage.centerX, top: stage.centerY, width: stage.diameter }}
-      className="absolute aspect-square -translate-1/2"
+      style={{ left: stage.centerX, top: stage.centerY, width: stage.diameter, transitionDuration: `${flightSeconds}s` }}
+      className="absolute aspect-square -translate-1/2 transition-[left,top,width] ease-[cubic-bezier(0.65,0,0.35,1)]"
     >
       {/* Leaves only once the 3D Moon above has faded in. */}
       <div className={`size-full ${covered ? 'invisible transition-[visibility] delay-700 motion-reduce:delay-0' : ''}`}>

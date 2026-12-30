@@ -93,7 +93,7 @@ export function LunarInfo(props: LunarInfoProps) {
     <div className="[grid-area:info] lg:-mx-4 lg:max-h-[calc(100dvh-8rem)] lg:self-center lg:overflow-x-hidden lg:overflow-y-auto lg:px-4 lg:pt-7 lg:in-data-[view=year]:contents">
       <section
         aria-label="Lunar information"
-        className="relative rounded-2xl bg-background/85 lg:-mx-4 lg:px-4 lg:py-2 lg:in-data-[view=year]:[grid-area:info] lg:in-data-[view=year]:self-center"
+        className="reveal relative rounded-2xl bg-background/85 [--reveal-delay:1s] lg:-mx-4 lg:px-4 lg:py-2 lg:in-data-[view=year]:[grid-area:info] lg:in-data-[view=year]:self-center"
       >
         {/* Top bar: weekday on left, prev/next day controls on top-right */}
         <div className="flex h-9 items-center justify-between gap-2">
@@ -323,7 +323,7 @@ export function LunarInfo(props: LunarInfoProps) {
       </section>
 
       {detail ? (
-        <section aria-label="Details" className={`${SECOND} max-lg:mt-4 lg:mt-2`}>
+        <section aria-label="Details" className={`reveal [--reveal-delay:1.1s] ${SECOND} max-lg:mt-4 lg:mt-2`}>
           {detail}
         </section>
       ) : (
@@ -344,7 +344,7 @@ function Sky({ place, date, moment, onChoosePlace }: SkyProps) {
   const id = useId()
   const [open, setOpen] = useState(false)
   return (
-    <section aria-label="Observer sky" className={`${SECOND} max-lg:mt-2 lg:mt-2`}>
+    <section aria-label="Observer sky" className={`reveal [--reveal-delay:1.1s] ${SECOND} max-lg:mt-2 lg:mt-2`}>
       <div className="-mx-2 flex items-center justify-between gap-1">
         {place ? (
           <button

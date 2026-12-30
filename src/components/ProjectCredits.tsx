@@ -86,6 +86,12 @@ const THIRD_PARTY_LICENSES: readonly AttributionItem[] = [
     license: 'MIT License',
   },
   {
+    name: 'Lottie for Web',
+    purpose: 'Plays the mascot on the welcome page.',
+    url: 'https://github.com/airbnb/lottie-web',
+    license: 'MIT License',
+  },
+  {
     name: 'Tailwind CSS',
     purpose: 'Design tokens and responsive styling.',
     url: 'https://tailwindcss.com',

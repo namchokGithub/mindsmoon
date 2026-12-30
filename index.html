@@ -30,15 +30,36 @@
         </div>
         <div class="[grid-area:timeline] lg:mt-4 lg:h-11"></div>
       </main>
+      <section id="shell-welcome" class="welcome-page" hidden>
+        <p class="welcome-brand">MindsMoon</p>
+        <div class="welcome-text">
+          <h1 class="welcome-headline">Explore the Moon Across Time.</h1>
+          <p class="welcome-description">Every night tells a different story. Discover the Moon as it was, as it is, and as it will be.</p>
+        </div>
+        <!-- As tall as the years, the button and the credits. -->
+        <div class="welcome-actions">
+          <div class="h-7"></div>
+          <div class="h-12 max-wide:h-23"></div>
+        </div>
+        <div class="welcome-credits h-9"></div>
+      </section>
       <script>
+        let stored = null
         try {
-          document.getElementById('shell').dataset.view = JSON.parse(localStorage.getItem('mindsmoon')).view
+          stored = JSON.parse(localStorage.getItem('mindsmoon'))
         } catch {}
+        const shell = document.getElementById('shell')
+        shell.dataset.view = stored?.view
+        // The same rule as in App.tsx.
+        if (stored?.welcome !== false && !new URLSearchParams(location.search).has('date')) {
+          shell.hidden = true
+          document.getElementById('shell-welcome').hidden = false
+        }
         // Both rings count from the opening of the page, so the change to the real one does not show.
         for (const animation of document.getAnimations()) animation.startTime = 0
       </script>
     </div>
-    <noscript><style>#shell { display: none }</style>MindsMoon calculates the Moon in your browser, so it needs JavaScript.</noscript>
+    <noscript><style>#shell, #shell-welcome { display: none }</style>MindsMoon calculates the Moon in your browser, so it needs JavaScript.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

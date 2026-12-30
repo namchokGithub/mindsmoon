@@ -1,5 +1,9 @@
 @import 'tailwindcss';
 
+/* A window at least as wide as it is tall. The welcome puts its text beside the Moon there. */
+@custom-variant wide (@media (min-aspect-ratio: 1/1));
+@custom-variant max-wide (@media not all and (min-aspect-ratio: 1/1));
+
 /* Built by scripts/build-fonts.py. index.html preloads the two that every page needs. */
 @font-face {
   font-family: 'Space Grotesk';
@@ -88,6 +92,10 @@
   --text-hero: 1.75rem;
   --text-hero--line-height: 1.25;
   --text-hero--letter-spacing: -0.02em;
+  /* Grows with the window, but leaves a low one room for the rest of the welcome. */
+  --text-display: min(clamp(2rem, 1.25rem + 3.2vw, 4.5rem), 11svh);
+  --text-display--line-height: 1.08;
+  --text-display--letter-spacing: -0.03em;
   /* In the units of a drawing, which scales as a whole. */
   --text-figure-xs: 9px;
   --text-figure-sm: 10px;
@@ -189,6 +197,137 @@
         'timeline timeline timeline' auto / 17rem minmax(0, 1fr) 17rem;
     }
   }
+}
+
+/*
+  The layer of the Moon. As tall as the window even where only its top shows, so that the Moon can come
+  from the welcome without a new size for the canvas.
+*/
+@utility moon-sky {
+  --below: calc(100lvh - 46svh - 3.5rem);
+  height: 100lvh;
+  clip-path: inset(0 0 var(--below));
+  /* Waits for the Moon to land, which would otherwise show a cut edge on its way. */
+  transition: clip-path 0s 2.4s;
+
+  @variant md {
+    --below: calc(100lvh - 48svh - 3.5rem);
+  }
+
+  @variant lg {
+    height: 100%;
+    min-height: 100dvh;
+    --below: 0px;
+  }
+
+  :where([data-welcome]) & {
+    --below: 0px;
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* Parts of the explorer that the welcome hides. They come in one after another, by their --reveal-delay. */
+@utility reveal {
+  transition:
+    opacity 0.9s ease-out,
+    visibility 0.9s;
+  transition-delay: var(--reveal-delay, 0s);
+
+  :where([data-welcome]) & {
+    opacity: 0;
+    visibility: hidden;
+    transition-duration: 0.4s;
+    transition-delay: 0s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0.3s;
+    transition-delay: 0s;
+  }
+}
+
+/*
+  The welcome. The mascot stands on the top of a Moon larger than the window. Text is above it in a
+  tall window and beside it in a wide one. index.html uses these too.
+*/
+@utility welcome-page {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  @apply px-5 pb-2 sm:px-8 lg:px-12;
+
+  /* Dims the Moon under the text at the bottom of a tall window. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 65svh 0 0;
+    z-index: -1;
+    background: linear-gradient(transparent, rgb(from var(--moon-background) r g b / 0.88) 35%, var(--moon-background));
+
+    @media (max-height: 40rem) {
+      top: 57svh;
+    }
+  }
+
+  @variant wide {
+    align-items: flex-start;
+    text-align: left;
+
+    &::after {
+      content: none;
+    }
+  }
+}
+
+@utility welcome-horizon {
+  --mascot: min(66vw, 44svh - 6rem);
+  position: absolute;
+  z-index: -1;
+  top: 62svh;
+  left: 50%;
+  width: max(150vw, 80svh);
+  aspect-ratio: 1;
+  translate: -50%;
+
+  @variant wide {
+    --mascot: min(46svh, 40vw);
+    top: 51svh;
+    left: max(72%, 27rem + 52svh);
+    width: 135svh;
+  }
+}
+
+@utility welcome-brand {
+  @apply flex h-14 shrink-0 items-center type-title;
+}
+
+@utility welcome-text {
+  @apply flex flex-col gap-3 max-wide:items-center wide:mt-auto wide:max-w-[46vw];
+}
+
+@utility welcome-headline {
+  @apply font-display text-display font-semibold text-balance;
+}
+
+@utility welcome-description {
+  @apply max-w-[26rem] text-base text-pretty text-primary;
+}
+
+@utility welcome-actions {
+  @apply mt-auto flex w-full flex-col gap-4 max-wide:items-center wide:mt-[min(3rem,6svh)] wide:max-w-[46vw];
+}
+
+@utility welcome-credits {
+  @apply flex w-full items-center gap-2 text-xs text-secondary max-wide:mt-1 max-wide:justify-center wide:mt-auto;
 }
 
 /* A year as a chart of 12 months by 31 days. Phones turn it on its side to keep days tappable. */

@@ -1,9 +1,10 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { DataTexture, MathUtils, ShaderMaterial, SRGBColorSpace, Texture, Vector3, type Camera, type Group } from 'three'
-import { easeStep } from './camera-moves'
+import { DataTexture, ShaderMaterial, SRGBColorSpace, Texture, Vector3, type Camera, type Group } from 'three'
+import { easeStep, MAX_FRAME_SECONDS } from './camera-moves'
+import { flightStep } from './flight'
 import type { MoonSurface } from './moon-textures'
-import type { ViewFrame } from './view-frame'
+import { shortTurn, turnFrame, type ViewFrame } from './view-frame'
 
 const vertexShader = /* glsl */ `
   varying vec2 vUv;
@@ -67,12 +68,8 @@ const fragmentShader = /* glsl */ `
 /** Higher is faster. About a second to settle. */
 const TURN_RATE = 5
 const SETTLED = 1e-4
-const MAX_FRAME_SECONDS = 1 / 30
 const BLEND_SECONDS = 0.8
 const LINE_OF_SIGHT = new Vector3(0, 0, 1)
-
-/** The way round from one angle to another that is at most half a turn. */
-const shortTurn = (from: number, to: number) => MathUtils.euclideanModulo(to - from + Math.PI, 2 * Math.PI) - Math.PI
 
 /** Finds where a surface vector was drawn, as shares of the canvas from its top left corner. */
 export type Projection = (surface: readonly [number, number, number]) => {
@@ -98,6 +95,8 @@ interface MoonProps {
   animate: boolean
   /** Reach each new frame at a steady pace over this time, for playback. Zero eases into it. */
   glideSeconds: number
+  /** Turn to a new frame along with the flight of the camera. Zero while there is none. */
+  flightSeconds: number
   /** Lights the side in view, wherever the camera is, instead of the side facing the Sun. */
   evenLight: boolean
   /** Called once, when the first picture is on the canvas. */
@@ -139,7 +138,7 @@ function disposeLayer(layer: Layer | null) {
   layer?.normal.dispose()
 }
 
-export function Moon({ surface, frame, animate, glideSeconds, evenLight, onReady, onDrawn }: MoonProps) {
+export function Moon({ surface, frame, animate, glideSeconds, flightSeconds, evenLight, onReady, onDrawn }: MoonProps) {
   const picture = useRef<Group>(null)
   const group = useRef<Group>(null)
   const shown = useRef(frame)
@@ -218,12 +217,19 @@ export function Moon({ surface, frame, animate, glideSeconds, evenLight, onReady
   useEffect(() => {
     leftover.current = glideSeconds
   }, [frame, glideSeconds])
+  const flown = useRef(0)
+  useEffect(() => {
+    flown.current = 0
+  }, [frame, flightSeconds])
 
   useFrame(({ camera }, delta) => {
     const from = shown.current
     const seconds = Math.min(delta, MAX_FRAME_SECONDS)
     let step = easeStep(animate, delta, TURN_RATE)
-    if (animate && glideSeconds > 0) {
+    if (animate && flightSeconds > 0) {
+      flown.current += seconds
+      step = flightStep(flown.current, seconds, flightSeconds)
+    } else if (animate && glideSeconds > 0) {
       step = Math.min(seconds / Math.max(leftover.current, seconds), 1)
       leftover.current -= seconds
     }
@@ -232,15 +238,7 @@ export function Moon({ surface, frame, animate, glideSeconds, evenLight, onReady
     const settled =
       step === 1 ||
       [sunTurn, rollTurn, frame.yaw - from.yaw, frame.pitch - from.pitch].every((left) => Math.abs(left) < SETTLED)
-    const now = settled
-      ? frame
-      : {
-          pitch: MathUtils.lerp(from.pitch, frame.pitch, step),
-          yaw: MathUtils.lerp(from.yaw, frame.yaw, step),
-          sunAzimuth: from.sunAzimuth + sunTurn * step,
-          sunElevation: MathUtils.lerp(from.sunElevation, frame.sunElevation, step),
-          roll: from.roll + rollTurn * step,
-        }
+    const now = settled ? frame : turnFrame(from, frame, step)
     shown.current = now
     group.current!.rotation.set(now.pitch, now.yaw, 0)
     picture.current!.rotation.z = -now.roll

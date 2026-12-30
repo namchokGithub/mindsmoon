@@ -3,7 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 import { MathUtils, Spherical, Vector3, type PerspectiveCamera } from 'three'
 import type { SurfacePoint } from '../astronomy/moon'
-import { easeStep, useCameraMoves, type CameraActions, type Controls } from './camera-moves'
+import { easeStep, MAX_FRAME_SECONDS, useCameraMoves, type CameraActions, type Controls } from './camera-moves'
+import { flightStep } from './flight'
 import { toViewDirection, type ViewFrame } from './view-frame'
 
 /** Where the Moon belongs, in CSS pixels relative to the canvas. */
@@ -36,9 +37,11 @@ interface CameraRigProps {
   stage: Stage
   input: HTMLElement
   animate: boolean
+  /** Fly to a new stage over this time. Zero eases into it. */
+  flightSeconds: number
 }
 
-export function CameraRig({ ref, frame, focus, stage, input, animate }: CameraRigProps) {
+export function CameraRig({ ref, frame, focus, stage, input, animate, flightSeconds }: CameraRigProps) {
   const controls = useRef<Controls>(null)
   const shown = useRef(stage)
   const { actions, release, advance } = useCameraMoves(controls, MIN_DISTANCE, MAX_DISTANCE)
@@ -46,6 +49,10 @@ export function CameraRig({ ref, frame, focus, stage, input, animate }: CameraRi
   const size = useThree((state) => state.size)
 
   useEffect(() => invalidate(), [stage, size, invalidate])
+  const flown = useRef(0)
+  useEffect(() => {
+    flown.current = 0
+  }, [stage, flightSeconds])
 
   const flyTo = (point: SurfacePoint, distance: number) => {
     const direction = new Vector3(...toViewDirection(frame, point))
@@ -67,17 +74,23 @@ export function CameraRig({ ref, frame, focus, stage, input, animate }: CameraRi
     advance(camera, step)
 
     const from = shown.current
+    let approach = step
+    if (animate && flightSeconds > 0) {
+      const seconds = Math.min(delta, MAX_FRAME_SECONDS)
+      flown.current += seconds
+      approach = flightStep(flown.current, seconds, flightSeconds)
+    }
     const settled =
-      step === 1 ||
+      approach === 1 ||
       (Math.abs(stage.centerX - from.centerX) < 0.1 &&
         Math.abs(stage.centerY - from.centerY) < 0.1 &&
         Math.abs(stage.diameter - from.diameter) < 0.1)
     const now = settled
       ? stage
       : {
-          centerX: MathUtils.lerp(from.centerX, stage.centerX, step),
-          centerY: MathUtils.lerp(from.centerY, stage.centerY, step),
-          diameter: MathUtils.lerp(from.diameter, stage.diameter, step),
+          centerX: MathUtils.lerp(from.centerX, stage.centerX, approach),
+          centerY: MathUtils.lerp(from.centerY, stage.centerY, approach),
+          diameter: MathUtils.lerp(from.diameter, stage.diameter, approach),
         }
     shown.current = now
     if (!settled) invalidate()

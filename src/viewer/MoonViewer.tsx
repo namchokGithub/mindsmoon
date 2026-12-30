@@ -15,6 +15,7 @@ interface MoonViewerProps {
   input: HTMLElement
   animate: boolean
   glideSeconds: number
+  flightSeconds: number
   evenLight: boolean
   surface: MoonSurface
   onReady: () => void
@@ -22,7 +23,7 @@ interface MoonViewerProps {
 }
 
 export default function MoonViewer({ ref, stage, focus, input, ...moon }: MoonViewerProps) {
-  const { frame, animate } = moon
+  const { frame, animate, flightSeconds } = moon
   return (
     <Canvas
       flat
@@ -35,7 +36,7 @@ export default function MoonViewer({ ref, stage, focus, input, ...moon }: MoonVi
         gl.domElement.addEventListener('webglcontextrestored', () => invalidate())
       }}
     >
-      <CameraRig ref={ref} frame={frame} focus={focus} stage={stage} input={input} animate={animate} />
+      <CameraRig ref={ref} frame={frame} focus={focus} stage={stage} input={input} animate={animate} flightSeconds={flightSeconds} />
       <Moon {...moon} />
     </Canvas>
   )

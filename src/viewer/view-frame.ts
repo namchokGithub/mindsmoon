@@ -35,6 +35,37 @@ export function toViewFrame({ subEarth, subSolar, roll }: MoonOrientation): View
   }
 }
 
+/** The way round from one angle to another that is at most half a turn. */
+export function shortTurn(from: number, to: number): number {
+  const turn = (to - from + Math.PI) % (2 * Math.PI)
+  return (turn < 0 ? turn + 2 * Math.PI : turn) - Math.PI
+}
+
+/** A frame on the way from one to another. `step` is the share of the way, 0 to 1. */
+export function turnFrame(from: ViewFrame, to: ViewFrame, step: number): ViewFrame {
+  const between = (start: number, end: number) => start + (end - start) * step
+  return {
+    pitch: between(from.pitch, to.pitch),
+    yaw: between(from.yaw, to.yaw),
+    sunAzimuth: from.sunAzimuth + shortTurn(from.sunAzimuth, to.sunAzimuth) * step,
+    sunElevation: between(from.sunElevation, to.sunElevation),
+    roll: from.roll + shortTurn(from.roll, to.roll) * step,
+  }
+}
+
+/** Where the Sun stands in the welcome view, and how far that view leans to bring the light to the top. */
+const WELCOME_SUN = 0.95
+const WELCOME_ROLL = -0.85
+
+/**
+ * The same Moon and sunlight from a place beside the line to Earth, where the lit side shows on any
+ * date. Seen from Earth, a new moon would leave the welcome in the dark.
+ */
+export function toWelcomeFrame(frame: ViewFrame): ViewFrame {
+  const aside = shortTurn(WELCOME_SUN, frame.sunAzimuth)
+  return { ...frame, yaw: frame.yaw - aside, sunAzimuth: WELCOME_SUN, roll: WELCOME_ROLL }
+}
+
 /** Unit vector from the centre of the Moon to a surface point, as the default camera sees it. */
 export function toViewDirection({ pitch, yaw, roll }: ViewFrame, point: SurfacePoint): [x: number, y: number, z: number] {
   const [x, y, z] = toSurfaceVector(point)

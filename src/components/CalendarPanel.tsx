@@ -43,7 +43,7 @@ export function CalendarPanel(props: CalendarPanelProps) {
   const next = addMonths(selected, step)
   const covered = selected.year >= THAI_LUNAR_FIRST_YEAR && selected.year <= THAI_LUNAR_LAST_YEAR
   return (
-    <section aria-label="Calendar" className="relative rounded-2xl bg-background/85 lg:-mx-4 lg:px-4 lg:py-2 [grid-area:calendar] lg:self-center">
+    <section aria-label="Calendar" className="reveal relative rounded-2xl bg-background/85 [--reveal-delay:1.15s] lg:-mx-4 lg:px-4 lg:py-2 [grid-area:calendar] lg:self-center">
       <div className="relative mb-2 flex flex-wrap items-center">
         <IconButton
           label={`Previous ${view}`}

@@ -82,7 +82,7 @@ export function useCameraMoves(controls: RefObject<Controls | null>, minDistance
 
 const RATE = 6
 /** After an idle spell the first frame reports the whole idle time, which would skip the motion. */
-const MAX_FRAME_SECONDS = 1 / 30
+export const MAX_FRAME_SECONDS = 1 / 30
 
 /** The share of the remaining way to cover in a frame, or all of it without animation. */
 export const easeStep = (animate: boolean, delta: number, rate = RATE) =>

@@ -51,6 +51,12 @@ Connect the repository in the Cloudflare dashboard with these settings:
 
 Preferences and the chosen place are kept in `localStorage`. The birth date is not stored. The app sends nothing to a server.
 
+## Welcome
+
+The page opens with a welcome over the explorer, which is already there underneath. Both share one 3D Moon: "Begin Exploration" or Escape sends the camera from one to the other. The welcome looks at the Moon from beside the line to Earth, so that its lit side shows on any date.
+
+"Skip this next time" is kept in `localStorage`. The name in the header opens the welcome again. Links to a date go straight to the explorer. The mascot and its player load only with the welcome, and its picture stands in until then and when reduced motion is on.
+
 ## Events
 
 Every event is a calculated prediction, for past dates too. None is a record of an observation.
@@ -72,7 +78,7 @@ The Learn panel explains the Moon in five topics, each with an animated drawing,
 
 When the finished 3D Moon is ready within 2 seconds, it simply appears. On a slower connection it comes in steps, and the page works from the first one.
 
-1. `index.html` holds the page layout with a dark Moon, which shows before any script has loaded.
+1. `index.html` holds the page layout with a dark Moon, or the text of the welcome, which shows before any script has loaded.
 2. The script brings a small picture of the surface with it, and draws the Moon with its real phase in Canvas 2D.
 3. The 3D Moon loads and takes its place with the same picture and light.
 4. Finer pictures and the relief download in the background and blend in. Wide screens then get a 4K version, if the 2K one took less than 3 seconds and data saving is off.
@@ -134,9 +140,10 @@ The app rounds distance to 100 km for this reason.
 | `src/components/`                       | Calendars, controls, panels and star background                     |
 | `src/moon-disc.ts`, `src/share-card.ts` | The Moon and the shared picture in Canvas 2D, without WebGL         |
 | `src/index.css`                         | Design tokens and page layouts                                      |
+| `scripts/build-mascot.py`               | Rebuilds the mascot in `src/assets/` from its Lottie file           |
 | `scripts/build-textures.py`             | Rebuilds the textures in `src/assets/` from the NASA originals      |
 
-To rebuild the textures, install [uv](https://docs.astral.sh/uv/) and run `uv run scripts/build-textures.py <download-dir>`. It downloads about 49 MB. `uv run scripts/build-fonts.py <download-dir>` does the same for the fonts in `src/assets/fonts/`.
+To rebuild the textures, install [uv](https://docs.astral.sh/uv/) and run `uv run scripts/build-textures.py <download-dir>`. It downloads about 49 MB. `uv run scripts/build-fonts.py <download-dir>` does the same for the fonts in `src/assets/fonts/`. `uv run scripts/build-mascot.py public/lottie.json` takes the picture out of the mascot's Lottie file and stores it as WebP, which makes it a tenth of the size.
 
 ## Credits
 
@@ -147,6 +154,7 @@ To rebuild the textures, install [uv](https://docs.astral.sh/uv/) and run `uv ru
 - Calculations: [Astronomy Engine](https://github.com/cosinekitty/astronomy) by Don Cross, MIT License
 - Thai lunar year types: [python-holidays](https://github.com/vacanza/holidays), MIT License
 - Music by [Dmitrii Kolesnikov](https://pixabay.com/users/the_mountain-3616498/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=438391) from [Pixabay](https://pixabay.com/music//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=438391)
+- Mascot player: [Lottie for Web](https://github.com/airbnb/lottie-web), MIT License
 - Typefaces: [Space Grotesk](https://github.com/floriankarsten/space-grotesk), [Inter](https://github.com/rsms/inter) and [Noto Sans Thai](https://github.com/notofonts/thai), SIL Open Font License 1.1, in the subsets of [Fontsource](https://fontsource.org)
 
 ## License
