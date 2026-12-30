@@ -26,6 +26,8 @@ const SLOW_MS = 6000
  * the loading steps.
  */
 const GRACE_MS = 2000
+/** How far the Moon of the welcome has to fade in before the mascot can stand on it. */
+const FOOTING_MS = 600
 /** When `appear-late` in index.css shows the dark Moon of index.html. A script that comes later must carry on from it. */
 const SHELL_MS = 1200
 let opened = false
@@ -131,6 +133,8 @@ interface MoonStageProps {
   /** The welcome covers the page, and the Moon takes the place of `horizon` in it. */
   welcome: boolean
   horizon: HTMLElement | null
+  /** Whether the Moon of the welcome is in sight and in place, for the mascot. Must be stable. */
+  onLanded: (landed: boolean) => void
 }
 
 const PERSPECTIVES: readonly { value: Perspective; text: string }[] = [
@@ -139,13 +143,14 @@ const PERSPECTIVES: readonly { value: Perspective; text: string }[] = [
 ]
 
 export function MoonStage(props: MoonStageProps) {
-  const { phase, orientation, perspective, glideSeconds, onPerspectiveChange, surface, onFeature, simple, onSimpleChange, welcome, horizon } = props
+  const { phase, orientation, perspective, glideSeconds, onPerspectiveChange, surface, onFeature, simple, onSimpleChange, welcome, horizon, onLanded } = props
   const [layer, setLayer] = useState<HTMLElement | null>(null)
   const [disc, setDisc] = useState<HTMLElement | null>(null)
   const viewer = useRef<ViewerActions>(null)
   const stage = useStage(layer, welcome ? horizon : disc)
-  const flightSeconds = useFlight(welcome)
   const animate = !useReducedMotion()
+  const flight = useFlight(welcome)
+  const flightSeconds = animate ? flight : 0
   const frame = useMemo(() => {
     const fromEarth = toViewFrame(orientation)
     return welcome ? toWelcomeFrame(fromEarth) : fromEarth
@@ -171,6 +176,20 @@ export function MoonStage(props: MoonStageProps) {
     wasWelcome.current = welcome
   }, [welcome])
 
+  const flying = flightSeconds > 0
+  const landed = welcome && !flying && (ready || late || simple || state === 'failed')
+  /** After a flight the Moon is in full view, with no fade to wait for. */
+  const flew = useRef(false)
+  useEffect(() => {
+    if (flying) flew.current = true
+    if (!landed) return
+    const timer = setTimeout(() => onLanded(true), flew.current || !animate ? 0 : FOOTING_MS)
+    return () => {
+      clearTimeout(timer)
+      onLanded(false)
+    }
+  }, [flying, landed, animate, onLanded])
+
   const markers = useRef<MarkerLayer>(null)
   /** Kept for markers that load after the last drawing. */
   const projection = useRef<Projection | null>(null)
@@ -195,13 +214,13 @@ export function MoonStage(props: MoonStageProps) {
             covered={ready}
             loading={!welcome && !simple && state !== 'failed' && (!ready || detail.status === 'loading')}
             progress={detail.status === 'loading' ? detail.progress : 1}
-            flightSeconds={animate ? flightSeconds : 0}
+            flightSeconds={flightSeconds}
           />
         )}
         {Viewer && stage && disc && pictures && (late || complete) && (
           <ErrorBoundary key={attempt} onError={onError} fallback={null}>
             <div
-              className={`absolute inset-0 transition-opacity motion-reduce:transition-none ${late ? 'duration-700' : 'duration-300'} ${ready ? '' : 'opacity-0'}`}
+              className={`absolute inset-0 transition-opacity motion-reduce:transition-none ${late ? 'duration-700' : welcome ? 'duration-1200 ease-out' : 'duration-300'} ${ready ? '' : 'opacity-0'}`}
             >
               <Viewer
                 ref={viewer}

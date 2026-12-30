@@ -128,6 +128,7 @@ export function App() {
     linked === null && preferences.welcome,
   );
   const [horizon, setHorizon] = useState<HTMLElement | null>(null);
+  const [landed, setLanded] = useState(false);
   const page = useRef<HTMLElement>(null);
   const begin = useCallback(() => {
     setWelcome(false);
@@ -297,6 +298,7 @@ export function App() {
         simple={simpleMoon}
         welcome={welcome}
         horizon={horizon}
+        onLanded={setLanded}
         onSimpleChange={(next) => updatePreferences({ simpleMoon: next })}
         onFeature={(feature) =>
           setSurface((latest) => ({ ...latest, choice: { feature } }))
@@ -461,6 +463,7 @@ export function App() {
               skipped={!preferences.welcome}
               onSkippedChange={(next) => updatePreferences({ welcome: !next })}
               onHorizon={setHorizon}
+              landed={landed}
               onBegin={begin}
             />
           )}

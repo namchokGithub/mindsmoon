@@ -6,6 +6,7 @@ import { useReducedMotion } from '../use-reduced-motion'
 export function Mascot({ className }: { className: string }) {
   const container = useRef<HTMLDivElement>(null)
   const [playing, setPlaying] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   const still = useReducedMotion()
 
   useEffect(() => {
@@ -40,7 +41,8 @@ export function Mascot({ className }: { className: string }) {
       <img
         src={picture}
         alt=""
-        className={`light-up absolute top-[12.5%] left-[5%] w-[90%] max-w-none ${playing ? 'invisible' : ''}`}
+        onLoad={() => setLoaded(true)}
+        className={`absolute top-[12.5%] left-[5%] w-[90%] max-w-none transition-opacity duration-500 ${loaded ? '' : 'opacity-0'} ${playing ? 'invisible' : ''}`}
       />
       <div ref={container} className={`absolute inset-0 ${playing ? '' : 'invisible'}`} />
     </div>

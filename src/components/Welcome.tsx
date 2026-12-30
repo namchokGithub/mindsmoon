@@ -13,11 +13,13 @@ interface WelcomeProps {
   onSkippedChange: (skipped: boolean) => void
   /** Receives the place of the Moon. The real one is in MoonStage, under this page. */
   onHorizon: (element: HTMLElement | null) => void
+  /** The Moon is there to stand on, so the mascot can come. */
+  landed: boolean
   onBegin: () => void
 }
 
 /** The opening page. index.html shows its name and text before any script has loaded, in the same places. */
-export function Welcome({ year, skipped, onSkippedChange, onHorizon, onBegin }: WelcomeProps) {
+export function Welcome({ year, skipped, onSkippedChange, onHorizon, landed, onBegin }: WelcomeProps) {
   const begin = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     // Opened from the header, whose button is now hidden. On a first visit nothing has focus to lose.
@@ -46,8 +48,10 @@ export function Welcome({ year, skipped, onSkippedChange, onHorizon, onBegin }: 
     >
       <div ref={onHorizon} className="welcome-horizon">
         <m.div
-          exit={{ y: '-12%', scale: 0.9 }}
-          transition={{ duration: 0.6, ease: 'easeIn' }}
+          initial={false}
+          animate={landed ? { opacity: 1, y: '0%' } : { opacity: 0, y: '-12%' }}
+          exit={{ y: '-12%', scale: 0.9, transition: { duration: 0.6, ease: 'easeIn' } }}
+          transition={{ duration: 0.7, ease: 'easeOut' }}
           className="absolute bottom-full left-1/2 -ml-[calc(var(--mascot)/2)] w-(--mascot)"
         >
           {/* Its feet are a little above the bottom of the picture. */}
