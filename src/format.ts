@@ -1,5 +1,5 @@
 import type { CalendarDate } from './astronomy/calendar-date'
-import type { EventKind, LunarEvent } from './astronomy/events'
+import type { EclipseType, EventKind, LunarEvent } from './astronomy/events'
 import type { DayPhase } from './astronomy/moon'
 
 // The interface is in English. A fixed locale also keeps years Gregorian, matching the selectors.
@@ -64,8 +64,20 @@ const EVENT_NAMES: Record<EventKind, string> = {
   micromoon: 'Micromoon',
 }
 
+export const describeEclipse = (type: EclipseType) => `${type[0]!.toUpperCase()}${type.slice(1)} lunar eclipse`
+
 export function describeEvent(event: LunarEvent): string {
-  return event.kind === 'lunar-eclipse'
-    ? `${event.eclipse[0]!.toUpperCase()}${event.eclipse.slice(1)} lunar eclipse`
-    : EVENT_NAMES[event.kind]
+  return event.kind === 'lunar-eclipse' ? describeEclipse(event.eclipse) : EVENT_NAMES[event.kind]
+}
+
+/** Degrees and minutes, such as 14°05′. Rounds down, so that 29°59.9′ does not read as the next sign. */
+export function formatAngle(degrees: number): string {
+  const minutes = Math.floor(Math.abs(degrees) * 60)
+  return `${degrees < 0 && minutes > 0 ? '−' : ''}${Math.floor(minutes / 60)}°${String(minutes % 60).padStart(2, '0')}′`
+}
+
+/** For example 1 h 23 min. */
+export function formatDuration(minutes: number): string {
+  const whole = Math.round(minutes)
+  return whole < 60 ? `${whole} min` : `${Math.floor(whole / 60)} h ${whole % 60} min`
 }

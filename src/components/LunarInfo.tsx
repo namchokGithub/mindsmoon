@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { addDays, isSameDate, MAX_DATE, MIN_DATE, type CalendarDate } from '../astronomy/calendar-date'
 import { getYearEvents } from '../astronomy/events'
 import type { DayPhase, MoonState } from '../astronomy/moon'
@@ -29,15 +29,22 @@ interface LunarInfoProps {
   onSelect: (date: CalendarDate) => void
   onMoment: (moment: Date) => void
   onChoosePlace: () => void
+  onCycle: () => void
+  /** What another mode shows in place of the usual facts. */
+  detail: ReactNode
 }
 
+/** The second panel, which moves to the free column of the yearly layout. */
+const SECOND =
+  'relative rounded-2xl bg-background/85 lg:-mx-4 lg:px-4 lg:py-2 lg:in-data-[view=year]:[grid-area:sky] lg:in-data-[view=year]:max-h-[max(17rem,calc(100dvh-33.5rem))] lg:in-data-[view=year]:self-center lg:in-data-[view=year]:overflow-y-auto'
+
 export function LunarInfo(props: LunarInfoProps) {
-  const { moment, phase, state, timeZone, thai, playing, place, onSelect, onMoment, onChoosePlace } = props
+  const { moment, phase, state, timeZone, thai, playing, place, onSelect, onMoment, onChoosePlace, onCycle, detail } = props
   const { date } = phase
   const events = getYearEvents(date.year).byDay.get(date.month * 100 + date.day) ?? []
   return (
     // The yearly layout has a free column, so there the sky gets its own place in the page grid.
-    <div className="[grid-area:info] lg:self-center lg:in-data-[view=year]:contents">
+    <div className="[grid-area:info] lg:-mx-4 lg:max-h-[calc(100dvh-8rem)] lg:self-center lg:overflow-y-auto lg:px-4 lg:pt-7 lg:in-data-[view=year]:contents">
       <section aria-label="Lunar information" className="relative rounded-2xl bg-background/85 lg:-mx-4 lg:px-4 lg:py-2 lg:in-data-[view=year]:[grid-area:info] lg:in-data-[view=year]:self-center">
         <div className="flex h-9 items-center">
           <p className="w-24 text-sm text-secondary">{formatWeekday(date)}</p>
@@ -78,7 +85,7 @@ export function LunarInfo(props: LunarInfoProps) {
             ))}
           </ul>
         )}
-        <div className="mt-3">
+        {!detail && <div className="mt-3">
           <Facts>
             <Fact term="Illumination">{formatIllumination(state.illumination)}</Fact>
             <Fact term="Moon age">{state.ageDays.toFixed(1)} days</Fact>
@@ -91,10 +98,19 @@ export function LunarInfo(props: LunarInfoProps) {
             </Fact>
             {thai && <ThaiFacts date={date} />}
           </Facts>
+        </div>}
+        <div className="mt-1 -ml-3">
+          <TextButton onClick={onCycle}>Show this lunar cycle</TextButton>
         </div>
-        <p className="mt-3 text-xs text-secondary">Times in {formatTimeZone(timeZone)}</p>
+        <p className="mt-1 text-xs text-secondary">Times in {formatTimeZone(timeZone)}</p>
       </section>
-      <Sky key={timeZone} place={place} date={date} moment={moment} onChoosePlace={onChoosePlace} />
+      {detail ? (
+        <section aria-label="Details" className={`${SECOND} max-lg:mt-4 lg:mt-2`}>
+          {detail}
+        </section>
+      ) : (
+        <Sky key={timeZone} place={place} date={date} moment={moment} onChoosePlace={onChoosePlace} />
+      )}
     </div>
   )
 }
@@ -110,7 +126,7 @@ function Sky({ place, date, moment, onChoosePlace }: SkyProps) {
   const id = useId()
   const [open, setOpen] = useState(false)
   return (
-    <section aria-label="Local sky" className="relative rounded-2xl bg-background/85 lg:-mx-4 lg:px-4 lg:py-2 max-lg:mt-2 lg:in-data-[view=year]:[grid-area:sky] lg:in-data-[view=year]:self-center">
+    <section aria-label="Local sky" className={`${SECOND} max-lg:mt-2`}>
       <div className="-ml-2 flex items-center justify-between">
         {place && (
           <button

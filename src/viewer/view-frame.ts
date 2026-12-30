@@ -1,4 +1,4 @@
-import type { MoonOrientation } from '../astronomy/moon'
+import type { MoonOrientation, SurfacePoint } from '../astronomy/moon'
 
 /**
  * The Moon as the default camera sees it. The camera looks along -z with lunar north up, and the
@@ -33,4 +33,23 @@ export function toViewFrame({ subEarth, subSolar, roll }: MoonOrientation): View
     sunElevation: Math.asin(y * Math.cos(pitch) - z * Math.sin(pitch)),
     roll: roll * RADIANS,
   }
+}
+
+/** Unit vector from the centre of the Moon to a surface point, as the default camera sees it. */
+export function toViewDirection({ pitch, yaw, roll }: ViewFrame, point: SurfacePoint): [x: number, y: number, z: number] {
+  const [x, y, z] = toSurfaceVector(point)
+  const across = x * Math.cos(yaw) + z * Math.sin(yaw)
+  const toward = z * Math.cos(yaw) - x * Math.sin(yaw)
+  const up = y * Math.cos(pitch) - toward * Math.sin(pitch)
+  return [
+    across * Math.cos(roll) + up * Math.sin(roll),
+    up * Math.cos(roll) - across * Math.sin(roll),
+    y * Math.sin(pitch) + toward * Math.cos(pitch),
+  ]
+}
+
+/** Unit vector to a surface point, with longitude 0 at +z and north at +y. */
+export function toSurfaceVector({ longitude, latitude }: SurfacePoint): [x: number, y: number, z: number] {
+  const [east, north] = [longitude * RADIANS, latitude * RADIANS]
+  return [Math.cos(north) * Math.sin(east), Math.sin(north), Math.cos(north) * Math.cos(east)]
 }

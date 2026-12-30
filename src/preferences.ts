@@ -7,6 +7,8 @@ import { INTERVALS, SPEEDS, type Interval, type Speed } from './playback'
 export interface Preferences {
   readonly view: CalendarView
   readonly thai: boolean
+  /** Shows zodiac signs and what astrology says about them. */
+  readonly astrology: boolean
   readonly interval: Interval
   readonly speed: Speed
   /** Null follows the browser timezone. */
@@ -14,7 +16,7 @@ export interface Preferences {
 }
 
 const KEY = 'mindsmoon'
-export const DEFAULTS: Preferences = { view: 'month', thai: false, interval: 'day', speed: 2, place: null }
+export const DEFAULTS: Preferences = { view: 'month', thai: false, astrology: true, interval: 'day', speed: 2, place: null }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
@@ -45,6 +47,7 @@ export function parsePreferences(text: string | null): Preferences {
   return {
     view: stored.view === 'year' ? 'year' : 'month',
     thai: stored.thai === true,
+    astrology: stored.astrology !== false,
     interval: INTERVALS.find((interval) => interval === stored.interval) ?? DEFAULTS.interval,
     speed: SPEEDS.find((speed) => speed === stored.speed) ?? DEFAULTS.speed,
     place: parsePlace(stored.place),

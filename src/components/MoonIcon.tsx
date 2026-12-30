@@ -21,22 +21,30 @@ function litPath(illumination: number, waxing: boolean): string {
   return `M0-50A50 50 0 0 ${limb} 0 50A${width} 50 0 0 ${terminator} 0-50Z`
 }
 
-interface MoonIconProps {
+interface MoonShapeProps {
   illumination: number
   waxing: boolean
   textured?: boolean
-  className?: string
 }
 
-export function MoonIcon({ illumination, waxing, textured = false, className }: MoonIconProps) {
+/** The Moon as part of a larger SVG, with radius 50 around the origin. */
+export function MoonShape({ illumination, waxing, textured = false }: MoonShapeProps) {
   return (
-    <svg viewBox="-51 -51 102 102" className={className} aria-hidden="true">
+    <>
       <circle r="50" className="fill-elevated" />
       <path
         d={litPath(illumination, waxing)}
         className={textured ? undefined : 'fill-primary'}
         fill={textured ? `url(#${FACE_ID})` : undefined}
       />
+    </>
+  )
+}
+
+export function MoonIcon({ className, ...moon }: MoonShapeProps & { className?: string }) {
+  return (
+    <svg viewBox="-51 -51 102 102" className={className} aria-hidden="true">
+      <MoonShape {...moon} />
     </svg>
   )
 }

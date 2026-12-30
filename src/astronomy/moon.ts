@@ -16,7 +16,7 @@ import { daysInMonth, localInstant, toCalendarDate, type CalendarDate } from './
 import { toObserver, type Coordinates } from './observer'
 import { localTimeZone } from './time-zone'
 
-const PHASE_NAMES = [
+export const PHASE_NAMES = [
   'New moon',
   'Waxing crescent',
   'First quarter',
@@ -66,7 +66,7 @@ export interface MoonOrientation {
 const MS_PER_DAY = 86_400_000
 const DEGREES = 180 / Math.PI
 /** Longer than any lunation, so a search always finds its phase. */
-const SEARCH_DAYS = 30
+export const SEARCH_DAYS = 30
 
 /**
  * Names the phase of a civil day. A day that contains the exact instant of a principal phase
@@ -115,7 +115,8 @@ export function getDayPhase(date: CalendarDate): DayPhase {
   return getMonthPhases(date.year, date.month)[date.day - 1]!
 }
 
-function searchPhase(longitude: number, from: Date, days: number): Date {
+/** The first time from `from` that the Moon stands `longitude` degrees east of the Sun. Negative days search back. */
+export function searchPhase(longitude: number, from: Date, days: number): Date {
   const found = SearchMoonPhase(longitude, from, days)
   if (!found) throw new Error(`No lunar phase ${longitude}° within ${days} days of ${from.toISOString()}`)
   return found.date

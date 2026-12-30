@@ -2,11 +2,11 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy", "pillow", "tifffile", "imagecodecs"]
 # ///
-"""Rebuild src/assets/moon-*.webp from the NASA SVS CGI Moon Kit.
+"""Rebuild src/assets/moon-*.webp from the NASA SVS CGI Moon Kit, and earth-1k.webp from NASA Blue Marble.
 
     uv run scripts/build-textures.py <download-dir>
 
-Source files (about 46 MB) are downloaded into <download-dir> when missing.
+Source files (about 48 MB) are downloaded into <download-dir> when missing.
 """
 
 import sys
@@ -20,18 +20,23 @@ from PIL import Image
 BASE = "https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/"
 COLOR = "lroc_color_poles_4k.tif"
 ELEVATION = "ldem_16_uint.tif"  # unsigned half-metres
+EARTH = "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography/july/world.topo.200407.3x5400x2700.jpg"
 OUT = Path(__file__).resolve().parent.parent / "src" / "assets"
 MOON_RADIUS_M = 1_737_400
 # The LROC mosaic has a brown cast; keep a trace of it so the surface reads as neutral grey.
 SATURATION = 0.25
 
 
-def source(directory: Path, name: str) -> np.ndarray:
-    path = directory / name
+def download(directory: Path, url: str) -> Path:
+    path = directory / url.rsplit("/", 1)[1]
     if not path.exists():
-        print("downloading", name)
-        urllib.request.urlretrieve(BASE + name, path)
-    return tifffile.imread(path)
+        print("downloading", path.name)
+        urllib.request.urlretrieve(url, path)
+    return path
+
+
+def source(directory: Path, name: str) -> np.ndarray:
+    return tifffile.imread(download(directory, BASE + name))
 
 
 def color_map(rgb: np.ndarray) -> Image.Image:
@@ -91,6 +96,8 @@ def main() -> None:
     save(normal_map(elevation, 4096), "moon-normal-4k.webp", 82)
     save(normal_map(elevation, 2048), "moon-normal-2k.webp", 88)
     save(near_side_disc(color, 96), "moon-face.webp", 80)
+    earth = Image.open(download(directory, EARTH)).convert("RGB")
+    save(earth.resize((1024, 512), Image.Resampling.LANCZOS), "earth-1k.webp", 80)
 
 
 if __name__ == "__main__":

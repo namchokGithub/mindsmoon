@@ -1,7 +1,10 @@
 import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useImperativeHandle, useRef, type ComponentRef, type Ref } from 'react'
-import { MathUtils, Spherical, type PerspectiveCamera } from 'three'
+import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
+import { MathUtils, Spherical, Vector3, type PerspectiveCamera } from 'three'
+import type { SurfacePoint } from '../astronomy/moon'
+import { easeStep, useCameraMoves, type CameraActions, type Controls } from './camera-moves'
+import { toViewDirection, type ViewFrame } from './view-frame'
 
 /** Where the Moon belongs, in CSS pixels relative to the canvas. */
 export interface Stage {
@@ -10,86 +13,58 @@ export interface Stage {
   readonly diameter: number
 }
 
-export interface ViewerActions {
-  /** Multiplies the camera distance. */
-  zoom: (factor: number) => void
-  /** Orbits by radians east and down. */
-  rotate: (east: number, down: number) => void
+export interface ViewerActions extends CameraActions {
   resetCamera: () => void
+  /** Flies over a point of the surface, at the usual distance. */
+  flyTo: (point: SurfacePoint) => void
+}
+
+export interface CameraFocus {
+  readonly feature: SurfacePoint
 }
 
 export const HOME_DISTANCE = 8
 const MIN_DISTANCE = 2
 const MAX_DISTANCE = 16
-const POLE_MARGIN = 0.01
-const RATE = 6
-const MAX_FRAME_SECONDS = 1 / 30
+/** Close enough to show the surroundings of a feature, with the edge of the Moon still in view. */
+const FEATURE_DISTANCE = 5
 
 interface CameraRigProps {
   ref: Ref<ViewerActions>
+  frame: ViewFrame
+  focus: CameraFocus | null
   stage: Stage
   input: HTMLElement
   animate: boolean
 }
 
-export function CameraRig({ ref, stage, input, animate }: CameraRigProps) {
-  const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
+export function CameraRig({ ref, frame, focus, stage, input, animate }: CameraRigProps) {
+  const controls = useRef<Controls>(null)
   const shown = useRef(stage)
-  /** Where a button is taking the camera, or null while the user is in control. */
-  const destination = useRef<Spherical | null>(null)
+  const { actions, release, advance } = useCameraMoves(controls, MIN_DISTANCE, MAX_DISTANCE)
   const invalidate = useThree((state) => state.invalidate)
   const size = useThree((state) => state.size)
 
   useEffect(() => invalidate(), [stage, size, invalidate])
 
-  /** Continues from a move in progress, so quick repeats add up. */
-  const nextDestination = () =>
-    (destination.current ??= new Spherical().setFromVector3(controls.current!.object.position))
-
+  const flyTo = (point: SurfacePoint, distance: number) => {
+    const direction = new Vector3(...toViewDirection(frame, point))
+    actions.moveTo(new Spherical().setFromVector3(direction.multiplyScalar(distance)))
+  }
   useImperativeHandle(ref, () => ({
-    zoom(factor) {
-      const target = nextDestination()
-      target.radius = MathUtils.clamp(target.radius * factor, MIN_DISTANCE, MAX_DISTANCE)
-      invalidate()
-    },
-    rotate(east, down) {
-      const target = nextDestination()
-      target.theta += east
-      target.phi = MathUtils.clamp(target.phi + down, POLE_MARGIN, Math.PI - POLE_MARGIN)
-      invalidate()
-    },
-    resetCamera() {
-      destination.current = new Spherical(HOME_DISTANCE, Math.PI / 2, 0)
-      invalidate()
-    },
+    ...actions,
+    resetCamera: () => actions.moveTo(new Spherical(HOME_DISTANCE, Math.PI / 2, 0)),
+    flyTo: (point) => flyTo(point, HOME_DISTANCE),
   }))
+  // Here, and not in the page, because the camera may load long after the choice was made.
+  useEffect(() => {
+    if (focus) flyTo(focus.feature, FEATURE_DISTANCE)
+  }, [focus])
 
   useFrame((state, delta) => {
     const camera = state.camera as PerspectiveCamera
-    const step = animate ? 1 - Math.exp(-RATE * Math.min(delta, MAX_FRAME_SECONDS)) : 1
-
-    const target = destination.current
-    if (target) {
-      const now = new Spherical().setFromVector3(camera.position)
-      // Take the short way round, because the current angle always reads between -π and π.
-      const turn = MathUtils.euclideanModulo(target.theta - now.theta + Math.PI, 2 * Math.PI) - Math.PI
-      const arrived =
-        step === 1 ||
-        (Math.abs(target.radius - now.radius) < 1e-3 &&
-          Math.abs(target.phi - now.phi) < 1e-4 &&
-          Math.abs(turn) < 1e-4)
-      if (arrived) {
-        now.copy(target)
-        destination.current = null
-      } else {
-        now.radius = MathUtils.lerp(now.radius, target.radius, step)
-        now.phi = MathUtils.lerp(now.phi, target.phi, step)
-        now.theta += turn * step
-        invalidate()
-      }
-      camera.position.setFromSpherical(now)
-      controls.current!.update()
-    }
+    const step = easeStep(animate, delta)
+    advance(camera, step)
 
     const from = shown.current
     const settled =
@@ -124,9 +99,7 @@ export function CameraRig({ ref, stage, input, animate }: CameraRigProps) {
       rotateSpeed={0.5}
       minDistance={MIN_DISTANCE}
       maxDistance={MAX_DISTANCE}
-      onStart={() => {
-        destination.current = null
-      }}
+      onStart={release}
     />
   )
 }

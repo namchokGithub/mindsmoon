@@ -15,7 +15,7 @@ Shared instructions for AI coding agents working in this repository, regardless 
 - **Description:** Client-side, single-page 3D lunar calendar covering 1998-01-01 to 2100-12-31. No backend, database, authentication, or routing.
 - **Core Features (P1, implemented):** 3D Moon viewer, date navigation, monthly calendar, yearly calendar, lunar information panel.
 - **P2, implemented:** Playback, lunar events, Thai lunar calendar, observer location, Birthday Moon, Compare Moons, Share My Moon.
-- **Out of scope:** P3 features, such as a zodiac wheel or astrological interpretations. Do not implement them without a request.
+- **P3, implemented:** Modes for Moon, Orbit, Zodiac, Surface and Eclipse, a lunar cycle chart, and astronomy and astrology information.
 
 ## Tech Stack
 
@@ -52,10 +52,14 @@ No lint or format tooling is configured.
 src/
   astronomy/    # Civil dates, lunar and event calculations, observer sky, caches, reference data. No React or Three.js
   thai/         # Thai lunar calendar from a published year table
+  surface/      # Lunar landforms and landing sites with their coordinates
+  orbit/        # WebGL scene of the Sun, Earth and Moon. Lazy-loaded
   viewer/       # WebGL Moon: view geometry, shader, camera. Lazy-loaded
   components/   # Calendars, controls, information panels, sheets, star background
   assets/       # Generated textures. Rebuild with scripts/build-textures.py, do not edit by hand
-  App.tsx       # Owns the selected moment, playback and the open sheet
+  App.tsx       # Owns the selected moment, playback, the mode and the open sheet
+  modes.ts      # Exploration modes and the state of the surface explorer
+  astrology.ts  # Traditional sign meanings. Belief, never used in a calculation
   moon-disc.ts  # Canvas 2D Moon for sheets and the shared picture
   format.ts     # Display formatting
   index.css     # Design tokens and page layouts
@@ -83,10 +87,12 @@ scripts/        # Texture build script (Python, run with uv)
 - Keep one selected moment, an instant, in `src/App.tsx`. Derive the selected date and everything else from it. Picking a date selects its noon.
 - Never derive Thai lunar dates from the astronomical phase. Outside the validated range, show that they are not available.
 - Present events as calculations, never as observations.
+- Label astrology as belief, keep it apart from calculated values, and show none of it while `preferences.astrology` is off.
+- Say in the interface when a drawing is not to scale.
 - Never send the place or birth date anywhere, or put them in a shared link or picture.
 - Pass civil dates as `CalendarDate`, not `Date`. Convert to an instant only through `localInstant`.
 - Keep `src/astronomy/` free of React, Three.js, and formatting.
-- Use WebGL only for the main Moon. Draw every other Moon with SVG or Canvas 2D.
+- Use WebGL only for the main Moon and the orbit scene, and mount only the scene of the current mode. Draw every other Moon with SVG or Canvas 2D.
 - Keep the 3D canvas on `frameloop="demand"` and stop requesting frames once motion settles.
 - Respect `prefers-reduced-motion` in both Motion and the 3D viewer.
 - Build every control as a custom component. Do not use native `<select>`, `<input>`, or `title` tooltips; use `Picker`, `DateField`, `YearTimeline`, `Sheet`, and the `tooltip` utility, and keep their keyboard and ARIA support.
@@ -159,7 +165,7 @@ scripts/        # Texture build script (Python, run with uv)
 ### Project Testing Policy
 
 - Cover date boundaries, leap years, lunar phases, events, the Thai calendar, observer values, timezone handling, and accuracy across the supported range with Vitest.
-- Compare astronomical results with independent published data (`reference-data.json` and `reference-events.json` in `src/astronomy/`, from USNO, JPL Horizons and NASA), not with values produced by the code under test.
+- Compare astronomical results with independent published data (`reference-data.json`, `reference-events.json` and `reference-exploration.json` in `src/astronomy/`, from USNO, JPL Horizons and NASA), not with values produced by the code under test.
 - Tests run offline and touch no external systems.
 
 ## Documentation & Progress Tracking

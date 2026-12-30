@@ -1,7 +1,8 @@
 import { useTexture } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { MathUtils, ShaderMaterial, SRGBColorSpace, Vector3, type Group, type Texture } from 'three'
+import { MathUtils, ShaderMaterial, SRGBColorSpace, Vector3, type Camera, type Group, type Texture } from 'three'
+import { easeStep } from './camera-moves'
 import type { ViewFrame } from './view-frame'
 
 const vertexShader = /* glsl */ `
@@ -65,12 +66,28 @@ const fragmentShader = /* glsl */ `
 /** Higher is faster. About a second to settle. */
 const TURN_RATE = 5
 const SETTLED = 1e-4
-/** After an idle spell the first frame reports the whole idle time, which would skip the motion. */
 const MAX_FRAME_SECONDS = 1 / 30
 const LINE_OF_SIGHT = new Vector3(0, 0, 1)
 
 /** The way round from one angle to another that is at most half a turn. */
 const shortTurn = (from: number, to: number) => MathUtils.euclideanModulo(to - from + Math.PI, 2 * Math.PI) - Math.PI
+
+/** Finds where a surface vector was drawn, as shares of the canvas from its top left corner. */
+export type Projection = (surface: readonly [number, number, number]) => {
+  readonly x: number
+  readonly y: number
+  /** Cosine of the angle between the ground's normal and the camera. Negative on the hidden side. */
+  readonly facing: number
+}
+
+function projection(group: Group, camera: Camera): Projection {
+  return (surface) => {
+    const point = new Vector3(...surface).applyMatrix4(group.matrixWorld)
+    const facing = point.dot(camera.position.clone().sub(point).normalize())
+    const { x, y } = point.project(camera)
+    return { x: (x + 1) / 2, y: (1 - y) / 2, facing }
+  }
+}
 
 interface MoonProps {
   colorUrl: string
@@ -79,12 +96,26 @@ interface MoonProps {
   animate: boolean
   /** Reach each new frame at a steady pace over this time, for playback. Zero eases into it. */
   glideSeconds: number
+  /** Lights the side in view, wherever the camera is, instead of the side facing the Sun. */
+  evenLight: boolean
+  /** Called after each drawing, so that labels can follow the surface. */
+  onDrawn?: (project: Projection) => void
 }
 
-export function Moon({ colorUrl, normalUrl, frame, animate, glideSeconds }: MoonProps) {
+/** Light from the upper left of the view, which shows relief better than light from straight behind. */
+function lightFromCamera(camera: Camera, out: Vector3): Vector3 {
+  camera.updateMatrixWorld()
+  const right = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0)
+  const up = new Vector3().setFromMatrixColumn(camera.matrixWorld, 1)
+  return out.copy(camera.position).normalize().addScaledVector(right, -0.2).addScaledVector(up, 0.15).normalize()
+}
+
+export function Moon({ colorUrl, normalUrl, frame, animate, glideSeconds, evenLight, onDrawn }: MoonProps) {
   const picture = useRef<Group>(null)
   const group = useRef<Group>(null)
   const shown = useRef(frame)
+  /** Share of the even light, 0 to 1. */
+  const evenness = useRef(evenLight ? 1 : 0)
   const invalidate = useThree((state) => state.invalidate)
   const anisotropy = useThree((state) => state.gl.capabilities.getMaxAnisotropy())
   const [colorMap, normalMap] = useTexture([colorUrl, normalUrl], (textures) => {
@@ -106,17 +137,17 @@ export function Moon({ colorUrl, normalUrl, frame, animate, glideSeconds }: Moon
     [colorMap, normalMap],
   )
   useEffect(() => () => material.dispose(), [material])
-  useEffect(() => invalidate(), [frame, invalidate])
+  useEffect(() => invalidate(), [frame, evenLight, onDrawn, invalidate])
 
   const leftover = useRef(0)
   useEffect(() => {
     leftover.current = glideSeconds
   }, [frame, glideSeconds])
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     const from = shown.current
     const seconds = Math.min(delta, MAX_FRAME_SECONDS)
-    let step = animate ? 1 - Math.exp(-TURN_RATE * seconds) : 1
+    let step = easeStep(animate, delta, TURN_RATE)
     if (animate && glideSeconds > 0) {
       step = Math.min(seconds / Math.max(leftover.current, seconds), 1)
       leftover.current -= seconds
@@ -138,17 +169,24 @@ export function Moon({ colorUrl, normalUrl, frame, animate, glideSeconds }: Moon
     shown.current = now
     group.current!.rotation.set(now.pitch, now.yaw, 0)
     picture.current!.rotation.z = -now.roll
-    ;(material.uniforms.sunDirection!.value as Vector3)
+    const light = (material.uniforms.sunDirection!.value as Vector3)
       .setFromSphericalCoords(1, Math.PI / 2 - now.sunElevation, now.sunAzimuth)
       .applyAxisAngle(LINE_OF_SIGHT, -now.roll)
-    if (!settled) invalidate()
+    const left = (evenLight ? 1 : 0) - evenness.current
+    evenness.current = Math.abs(left) < 1e-3 ? Number(evenLight) : evenness.current + left * easeStep(animate, delta, TURN_RATE)
+    if (evenness.current > 0) light.lerp(lightFromCamera(camera, new Vector3()), evenness.current).normalize()
+    if (!settled || evenness.current !== Number(evenLight)) invalidate()
   })
 
   return (
     <group ref={picture}>
       <group ref={group}>
         {/* three.js puts the texture centre at +x. The near side belongs at +z. */}
-        <mesh rotation-y={-Math.PI / 2} material={material}>
+        <mesh
+          rotation-y={-Math.PI / 2}
+          material={material}
+          onAfterRender={(_renderer, _scene, camera) => onDrawn?.(projection(group.current!, camera))}
+        >
           <sphereGeometry args={[1, 192, 96]} />
         </mesh>
       </group>

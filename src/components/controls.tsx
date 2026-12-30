@@ -21,6 +21,8 @@ export const ICONS = {
   events: 'M2.5 4h11v9.500h-11zM2.5 7h11M5.5 2v3M10.5 2v3',
   birthday: 'M2.5 13.500h11v-5h-11zM2.5 11c1.8 1.3 3.7 1.3 5.5 0 1.8 1.3 3.7 1.3 5.5 0M8 8.500v-3M8 3.500v-1',
   compare: 'M9 8A3.25 3.25 0 1 1 2.5 8 3.25 3.25 0 0 1 9 8M8.5 4.900a3.25 3.25 0 1 1 0 6.2',
+  learn: 'M8 4.500C6.500 3.300 4.500 3 2.500 3v9.500c2 0 4 .3 5.5 1.500 1.500-1.200 3.500-1.500 5.500-1.500V3c-2 0-4 .3-5.500 1.500zM8 4.500V14',
+  reset: 'M3 8a5 5 0 1 0 1.700-3.700M3 2.500v3h3',
   share: 'M8 10V2M5 4.5 8 2l3 2.500M3 8.500v5h10v-5',
 }
 
@@ -50,17 +52,20 @@ export function Icon({ path }: { path: string }) {
 interface TextButtonProps {
   /** For a button that stays on, such as a filter. */
   pressed?: boolean
+  disabled?: boolean
   onClick: () => void
   children: ReactNode
 }
 
-export function TextButton({ pressed, onClick, children }: TextButtonProps) {
+export function TextButton({ pressed, disabled, onClick, children }: TextButtonProps) {
   return (
     <button
       type="button"
       aria-pressed={pressed}
-      onClick={onClick}
-      className="h-9 shrink-0 rounded-full px-3 text-sm font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight aria-pressed:text-highlight aria-pressed:ring-2 aria-pressed:ring-accent aria-pressed:ring-inset"
+      // Stays focusable, like IconButton.
+      aria-disabled={disabled}
+      onClick={disabled ? undefined : onClick}
+      className="h-9 shrink-0 rounded-full px-3 text-sm font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight aria-pressed:text-highlight aria-pressed:ring-2 aria-pressed:ring-accent aria-pressed:ring-inset aria-disabled:cursor-default aria-disabled:opacity-30 aria-disabled:hover:bg-transparent"
     >
       {children}
     </button>
@@ -94,5 +99,31 @@ export function Tabs<T extends string>({ label, value, options, onChange }: Tabs
         </button>
       ))}
     </div>
+  )
+}
+
+interface SwitchProps {
+  checked: boolean
+  onChange: (checked: boolean) => void
+  children: ReactNode
+}
+
+export function Switch({ checked, onChange, children }: SwitchProps) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="group flex h-9 items-center gap-2 text-left text-sm text-primary transition-colors hover:text-highlight"
+    >
+      <span
+        aria-hidden="true"
+        className="flex h-5 w-9 shrink-0 rounded-full bg-border p-0.5 transition-colors group-aria-checked:bg-accent"
+      >
+        <span className="size-4 rounded-full bg-highlight transition-transform group-aria-checked:translate-x-4" />
+      </span>
+      {children}
+    </button>
   )
 }

@@ -1,5 +1,5 @@
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   atSameClock,
   localInstant,
@@ -11,8 +11,10 @@ import { getDayPhase, getMoonOrientation, getMoonState } from './astronomy/moon'
 import { BirthdaySheet } from './components/BirthdaySheet'
 import { CalendarPanel } from './components/CalendarPanel'
 import { CompareSheet } from './components/CompareSheet'
-import { Icon, IconButton, ICONS, TextButton } from './components/controls'
+import { Icon, IconButton, ICONS, Tabs, TextButton } from './components/controls'
+import { CycleSheet } from './components/CycleSheet'
 import { EventsSheet } from './components/EventsSheet'
+import { LearnSheet } from './components/LearnSheet'
 import { LunarInfo } from './components/LunarInfo'
 import { MoonFaceDefs } from './components/MoonIcon'
 import { MoonStage, type Perspective } from './components/MoonStage'
@@ -21,20 +23,33 @@ import { PlaybackBar } from './components/PlaybackBar'
 import { ShareSheet } from './components/ShareSheet'
 import { Starfield } from './components/Starfield'
 import { YearTimeline } from './components/YearTimeline'
+import { ErrorBoundary } from './error-boundary'
 import { toBuddhistYear } from './format'
+import { INITIAL_SURFACE, MODES, type ChosenSign, type Mode, type SurfaceView } from './modes'
 import { guessPlace } from './places'
 import { momentOf, startAt, travel, type Journey } from './playback'
 import { usePreferences } from './preferences'
 import { parseShareLink } from './share-link'
 import { useLocalDay } from './use-local-day'
 
-type SheetName = 'events' | 'place' | 'birthday' | 'compare' | 'share'
+const OrbitStage = lazy(() => import('./components/OrbitStage'))
+const OrbitPanel = lazy(() => import('./components/OrbitPanel'))
+const ZodiacStage = lazy(() => import('./components/ZodiacStage'))
+const ZodiacPanel = lazy(() => import('./components/ZodiacPanel'))
+const SurfacePanel = lazy(() => import('./components/SurfacePanel'))
+const EclipseStage = lazy(() => import('./components/EclipseStage'))
+const EclipsePanel = lazy(() => import('./components/EclipsePanel'))
+
+const LOAD_FAILED = 'This view could not load. Check the connection and reload the page.'
+
+type SheetName = 'cycle' | 'learn' | 'events' | 'place' | 'birthday' | 'compare' | 'share'
 
 const TOOLS: readonly { sheet: SheetName; text: string; icon: string }[] = [
   { sheet: 'events', text: 'Events', icon: ICONS.events },
   { sheet: 'birthday', text: 'Birthday', icon: ICONS.birthday },
   { sheet: 'compare', text: 'Compare', icon: ICONS.compare },
   { sheet: 'share', text: 'Share', icon: ICONS.share },
+  { sheet: 'learn', text: 'Learn', icon: ICONS.learn },
 ]
 
 export function App() {
@@ -45,10 +60,13 @@ export function App() {
   const [journey, setJourney] = useState(() => startAt(linked instanceof Date ? linked : localInstant(today, 12)))
   const [playing, setPlaying] = useState(false)
   const [sheet, setSheet] = useState<SheetName | null>(null)
+  const [mode, setMode] = useState<Mode>('moon')
+  const [surface, setSurface] = useState<SurfaceView>(INITIAL_SURFACE)
+  const [sign, setSign] = useState<ChosenSign>(null)
   const [perspective, setPerspective] = useState<Perspective>('earth')
   const [birthday, setBirthday] = useState<CalendarDate>({ year: 2000, month: 1, day: 1 })
   const [preferences, updatePreferences] = usePreferences()
-  const { view, thai, interval, speed } = preferences
+  const { view, thai, astrology, interval, speed } = preferences
 
   const moment = momentOf(journey)
   const { year, month, day } = toCalendarDate(moment)
@@ -59,7 +77,7 @@ export function App() {
 
   const place = useMemo(() => preferences.place ?? guessPlace(timeZone), [preferences.place, timeZone])
   // Without a place there is no sky to show, whatever was picked.
-  const shownPerspective = place ? perspective : 'earth'
+  const shownPerspective = place && mode === 'moon' ? perspective : 'earth'
   const viewpoint = shownPerspective === 'sky' ? place?.coordinates : undefined
   const orientation = useMemo(() => getMoonOrientation(new Date(time), viewpoint), [time, viewpoint])
 
@@ -90,6 +108,51 @@ export function App() {
   }, [playing, journey, interval, speed, go])
 
   const close = () => setSheet(null)
+  const glideSeconds = playing ? 1 / speed : 0
+  const setAstrology = (next: boolean) => updatePreferences({ astrology: next })
+
+  // Only the stage in use is mounted, so there is never more than one 3D scene.
+  const stages: Record<Mode, () => ReactNode> = {
+    moon: renderMoon,
+    surface: renderMoon,
+    orbit: () => <OrbitStage moment={moment} glideSeconds={glideSeconds} />,
+    zodiac: () => (
+      <ZodiacStage
+        moment={moment}
+        illumination={state.illumination}
+        waxing={state.waxing}
+        signs={astrology}
+        chosen={sign}
+        glideSeconds={glideSeconds}
+        onChoose={setSign}
+      />
+    ),
+    eclipse: () => <EclipseStage moment={moment} onMoment={show} />,
+  }
+  const panels: Record<Exclude<Mode, 'moon'>, () => ReactNode> = {
+    orbit: () => <OrbitPanel moment={moment} phase={phase} state={state} />,
+    zodiac: () => (
+      <ZodiacPanel moment={moment} astrology={astrology} chosen={sign} onChoose={setSign} onAstrologyChange={setAstrology} />
+    ),
+    surface: () => <SurfacePanel view={surface} onChange={(change) => setSurface((latest) => ({ ...latest, ...change }))} />,
+    eclipse: () => <EclipsePanel moment={moment} place={place} onMoment={show} />,
+  }
+  function renderMoon() {
+    return (
+      <MoonStage
+        phase={phase}
+        orientation={orientation}
+        perspective={shownPerspective}
+        glideSeconds={glideSeconds}
+        onPerspectiveChange={(next) => {
+          setPerspective(next)
+          if (next === 'sky' && !place) setSheet('place')
+        }}
+        surface={mode === 'surface' ? surface : null}
+        onFeature={(feature) => setSurface((latest) => ({ ...latest, choice: { feature } }))}
+      />
+    )
+  }
 
   return (
     <LazyMotion features={domAnimation} strict>
@@ -98,18 +161,18 @@ export function App() {
         <MoonFaceDefs />
         <main
           data-view={view}
-          className="app-grid relative min-h-dvh gap-x-8 px-4 pb-4 lg:pb-2 max-lg:gap-y-6 sm:px-6 lg:px-8"
+          className="app-grid relative overflow-x-clip min-h-dvh gap-x-8 px-4 pb-4 lg:pb-2 max-lg:gap-y-6 sm:px-6 lg:px-8"
         >
-          <MoonStage
-            phase={phase}
-            orientation={orientation}
-            perspective={shownPerspective}
-            glideSeconds={playing ? 1 / speed : 0}
-            onPerspectiveChange={(next) => {
-              setPerspective(next)
-              if (next === 'sky' && !place) setSheet('place')
-            }}
-          />
+          {/* Keyed, so that a mode that could not load leaves the others usable. */}
+          <ErrorBoundary
+            key={mode === 'surface' ? 'moon' : mode}
+            fallback={<p role="status" className="grid place-items-center text-sm text-primary [grid-area:stage]">{LOAD_FAILED}</p>}
+          >
+            <Suspense fallback={<div className="[grid-area:stage]" />}>{stages[mode]()}</Suspense>
+          </ErrorBoundary>
+          <div className="z-1 self-start justify-self-center rounded-full bg-background/85 [grid-area:stage]">
+            <Tabs label="Explore" value={mode} options={MODES} onChange={setMode} />
+          </div>
           <header className="pointer-events-none relative flex h-14 items-center justify-between [grid-area:header]">
             <h1 className="text-lg font-semibold tracking-tight">MindsMoon</h1>
             <nav aria-label="Tools" className="pointer-events-auto -mr-2 flex">
@@ -151,6 +214,14 @@ export function App() {
             onSelect={select}
             onMoment={show}
             onChoosePlace={() => setSheet('place')}
+            onCycle={() => setSheet('cycle')}
+            detail={
+              mode === 'moon' ? null : (
+                <ErrorBoundary key={mode} fallback={<p className="text-sm text-primary">{LOAD_FAILED}</p>}>
+                  <Suspense>{panels[mode]()}</Suspense>
+                </ErrorBoundary>
+              )
+            }
           />
           <CalendarPanel
             view={view}
@@ -186,6 +257,8 @@ export function App() {
             </div>
           </div>
         </main>
+        {sheet === 'cycle' && <CycleSheet moment={moment} onMoment={show} onClose={close} />}
+        {sheet === 'learn' && <LearnSheet astrology={astrology} onAstrologyChange={setAstrology} onClose={close} />}
         {sheet === 'events' && <EventsSheet moment={moment} thai={thai} onMoment={show} onClose={close} />}
         {sheet === 'place' && (
           <PlaceSheet

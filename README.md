@@ -11,6 +11,9 @@ An interactive 3D lunar calendar for exploring the Moon and its phases on any da
 - Thai lunar dates, holy days and Buddhist Era years, on request
 - Moonrise, moonset, altitude and azimuth for a place, and the Moon as it hangs in that sky
 - Birthday Moon, a comparison of two dates, and a PNG image or link to share
+- Five modes on the same date: Moon, Orbit, Zodiac, Surface and Eclipse
+- A 3D view of the Sun, Earth and Moon, a zodiac wheel, a surface map with 61 features, and eclipses minute by minute
+- The lunar cycle as charts of illumination and distance, with eight phases, perigee and apogee
 
 ## Setup
 
@@ -29,10 +32,10 @@ pnpm preview    # serve dist/ locally
 
 Connect the repository in the Cloudflare dashboard with these settings:
 
-| Setting | Value |
-| --- | --- |
-| Build command | `pnpm build` |
-| Build output directory | `dist` |
+| Setting                | Value        |
+| ---------------------- | ------------ |
+| Build command          | `pnpm build` |
+| Build output directory | `dist`       |
 
 `public/_headers` sets long-lived caching for the hashed files in `/assets`. If the build image uses another major version of Node.js or pnpm, set the `NODE_VERSION` and `PNPM_VERSION` build variables to match `package.json`.
 
@@ -53,6 +56,17 @@ Every event is a calculated prediction, for past dates too. None is a record of 
 
 Astronomy has no official definition of a supermoon. This app calls a full moon a supermoon when its distance lies in the nearest 10% of the range between the neighbouring perigee and apogee. That is Richard Nolle's 90% rule, applied to each orbit as Fred Espenak does. A micromoon mirrors it, in the farthest 10%. Lists that use another definition differ.
 
+## Modes
+
+Every mode shows the same moment. The calendars, playback and the year slider work in all of them.
+
+- **Orbit:** the angles, the shape of the path and its tilt are calculated. The Earth and the Moon are drawn 10 times too large for the distance between them, and the Sun is only a direction. The Sun always stays on the right.
+- **Zodiac:** the tropical signs are twelve equal parts of the ecliptic, counted from the March equinox. The constellations follow the official boundaries of the International Astronomical Union, so the two do not match. Positions are seen from the centre of the Earth.
+- **Surface:** a selection of landforms and landing sites. Even light replaces sunlight unless you switch it back.
+- **Eclipse:** the shadow, the Moon and its path are to scale, seen from the centre of the Earth. The small drawing of the Sun, Earth and Moon is a schematic. The copper colour of a total eclipse is not predicted.
+
+Zodiac mode and the Learn panel also describe what astrology says about the signs. This is traditional belief, not science, and is labelled so. One switch turns off the signs and everything about astrology.
+
 ## Thai lunar calendar
 
 Thai lunar dates come from a table of year types, not from the astronomical phase. The authorities decide which years gain a day or a month, so no formula is certain.
@@ -65,22 +79,30 @@ Thai lunar dates come from a table of year types, not from the astronomical phas
 
 ## Accuracy
 
-[Astronomy Engine](https://github.com/cosinekitty/astronomy) does all the astronomy. The tests compare its output, and the lighting derived from it, with published data stored in `reference-data.json` and `reference-events.json` in `src/astronomy/`:
+[Astronomy Engine](https://github.com/cosinekitty/astronomy) does all the astronomy. The tests compare its output, and the lighting derived from it, with published data stored in `reference-data.json`, `reference-events.json` and `reference-exploration.json` in `src/astronomy/`:
 
-| Quantity | Reference | Tested tolerance |
-| --- | --- | --- |
-| Time of 247 principal phases in 1998, 2000, 2026, 2061 and 2100 | [US Naval Observatory](https://aa.usno.navy.mil/data/api) | 3 minutes |
-| Illumination on 38 dates from 1998 to 2098 | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) | 0.05 percentage points |
-| Earth–Moon distance on the same dates | JPL Horizons | 75 km |
-| Points facing Earth and the Sun on the same dates | JPL Horizons | 0.15° |
-| All 235 lunar eclipses from 1998 to 2100 | [NASA eclipse catalog](https://eclipse.gsfc.nasa.gov/lunar.html) | 5 minutes, and type |
-| Perigees and apogees of 2026 | JPL Horizons | 45 minutes, 75 km |
-| Altitude and azimuth from 4 places on 7 dates | JPL Horizons | 0.02°, with refraction removed |
-| Tilt of the Moon in the same skies | JPL Horizons | 0.05° |
-| Moonrise and moonset on 10 occasions in 7 places | US Naval Observatory | 2 minutes |
-| Supermoons of December 2026 to February 2027 | [NASA](https://science.nasa.gov/moon/supermoons/) | Same minute |
-| Micromoons of 2026 and 2027 | [Fred Espenak](https://astropixels.com/ephemeris/moon/fullapogee2001.html) | Same day |
-| Phases of 1900 and 1950, for birthdays | US Naval Observatory | 3 minutes |
+| Quantity                                                        | Reference                                                                  | Tested tolerance               |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------ |
+| Time of 247 principal phases in 1998, 2000, 2026, 2061 and 2100 | [US Naval Observatory](https://aa.usno.navy.mil/data/api)                  | 3 minutes                      |
+| Illumination on 38 dates from 1998 to 2098                      | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/)                         | 0.05 percentage points         |
+| Earth–Moon distance on the same dates                           | JPL Horizons                                                               | 75 km                          |
+| Points facing Earth and the Sun on the same dates               | JPL Horizons                                                               | 0.15°                          |
+| All 235 lunar eclipses from 1998 to 2100                        | [NASA eclipse catalog](https://eclipse.gsfc.nasa.gov/lunar.html)           | 5 minutes, and type            |
+| Perigees and apogees of 2026                                    | JPL Horizons                                                               | 45 minutes, 75 km              |
+| Altitude and azimuth from 4 places on 7 dates                   | JPL Horizons                                                               | 0.02°, with refraction removed |
+| Tilt of the Moon in the same skies                              | JPL Horizons                                                               | 0.05°                          |
+| Moonrise and moonset on 10 occasions in 7 places                | US Naval Observatory                                                       | 2 minutes                      |
+| Supermoons of December 2026 to February 2027                    | [NASA](https://science.nasa.gov/moon/supermoons/)                          | Same minute                    |
+| Micromoons of 2026 and 2027                                     | [Fred Espenak](https://astropixels.com/ephemeris/moon/fullapogee2001.html) | Same day                       |
+| Phases of 1900 and 1950, for birthdays                          | US Naval Observatory                                                       | 3 minutes                      |
+| Ecliptic longitude of the Moon on 38 dates from 1998 to 2100    | JPL Horizons                                                               | 0.025°                         |
+| Ecliptic longitude of the Sun on the same dates                 | JPL Horizons                                                               | 0.01°                          |
+| Constellations behind both on the same dates                    | JPL Horizons                                                               | Same constellation             |
+| Tilt and node of the Moon's orbit on 13 dates                   | JPL Horizons                                                               | 0.02° and 0.2°                 |
+| Depth of all 235 lunar eclipses in the umbra                    | NASA eclipse catalog                                                       | 0.01 Moon widths               |
+| Lengths of the eclipses, apart from grazing ones                | NASA eclipse catalog                                                       | 5 minutes, 3 in the umbra      |
+| Contact times of four eclipses from 2025 to 2027                | NASA eclipse catalog                                                       | 2 minutes                      |
+| Position of six landing sites                                   | [IAU Gazetteer](https://planetarynames.wr.usgs.gov/)                       | 0.02°                          |
 
 One eclipse differs in type. On 29 September 2042 the Moon only just misses the umbra in the NASA catalog and only just touches it here.
 
@@ -88,21 +110,26 @@ The app rounds distance to 100 km for this reason.
 
 ## Project layout
 
-| Path | Contents |
-| --- | --- |
-| `src/astronomy/` | Civil dates and lunar calculations. No React and no rendering. |
-| `src/viewer/` | The WebGL Moon: view geometry, shader and camera. Loaded on demand. |
-| `src/thai/` | The Thai lunar calendar |
-| `src/components/` | Calendars, controls, panels and star background |
-| `src/moon-disc.ts`, `src/share-card.ts` | The Moon and the shared picture in Canvas 2D, without WebGL |
-| `src/index.css` | Design tokens and page layouts |
-| `scripts/build-textures.py` | Rebuilds the textures in `src/assets/` from the NASA originals |
+| Path                                    | Contents                                                            |
+| --------------------------------------- | ------------------------------------------------------------------- |
+| `src/astronomy/`                        | Civil dates and lunar calculations. No React and no rendering.      |
+| `src/viewer/`                           | The WebGL Moon: view geometry, shader and camera. Loaded on demand. |
+| `src/orbit/`                            | The 3D scene of the Sun, Earth and Moon. Loaded on demand.          |
+| `src/surface/`                          | Lunar landforms and landing sites                                   |
+| `src/thai/`                             | The Thai lunar calendar                                             |
+| `src/components/`                       | Calendars, controls, panels and star background                     |
+| `src/moon-disc.ts`, `src/share-card.ts` | The Moon and the shared picture in Canvas 2D, without WebGL         |
+| `src/index.css`                         | Design tokens and page layouts                                      |
+| `scripts/build-textures.py`             | Rebuilds the textures in `src/assets/` from the NASA originals      |
 
-To rebuild the textures, install [uv](https://docs.astral.sh/uv/) and run `uv run scripts/build-textures.py <download-dir>`. It downloads about 46 MB.
+To rebuild the textures, install [uv](https://docs.astral.sh/uv/) and run `uv run scripts/build-textures.py <download-dir>`. It downloads about 48 MB.
 
 ## Credits
 
 - Moon colour and elevation: [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), NASA's Scientific Visualization Studio, from Lunar Reconnaissance Orbiter camera (LROC) and laser altimeter (LOLA) data. The colour map is desaturated, and the elevation map is converted to surface normals. NASA does not endorse this project.
+- Earth: [Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/), NASA Earth Observatory, July 2004
+- Lunar names, positions and sizes: [Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov/), International Astronomical Union and USGS Astrogeology
+- Landing sites: Apollo from [NASA NSSDCA](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_sites.html), after Wagner et al., Icarus 283 (2017). Others from the mission articles on Wikipedia, which cite NASA and Lunar Reconnaissance Orbiter images. Luna 2 and Luna 9 are approximate.
 - Calculations: [Astronomy Engine](https://github.com/cosinekitty/astronomy) by Don Cross, MIT License
 - Thai lunar year types: [python-holidays](https://github.com/vacanza/holidays), MIT License
 - Typeface: [Instrument Sans](https://github.com/Instrument/instrument-sans), SIL Open Font License 1.1
@@ -110,3 +137,7 @@ To rebuild the textures, install [uv](https://docs.astral.sh/uv/) and run `uv ru
 ## License
 
 [MIT](LICENSE)
+
+---
+
+© _2026 Namchok Singhachai_. MindsMoon is released under the [MIT License](https://github.com/namchokGithub/minotely/blob/develop/LICENSE).
