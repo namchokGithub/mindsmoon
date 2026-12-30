@@ -1,20 +1,31 @@
-import { useId, useState, type ReactNode } from 'react'
-import { addDays, isSameDate, MAX_DATE, MIN_DATE, type CalendarDate } from '../astronomy/calendar-date'
-import { getYearEvents } from '../astronomy/events'
+import { useId, useMemo, useState, type ReactNode } from 'react'
+import {
+  addDays,
+  compareDates,
+  isSameDate,
+  MAX_DATE,
+  MIN_DATE,
+  toCalendarDate,
+  type CalendarDate,
+} from '../astronomy/calendar-date'
+import { getLunarCycle, type CyclePhase } from '../astronomy/cycle'
+import { getYearEvents, type EventKind } from '../astronomy/events'
 import type { DayPhase, MoonState } from '../astronomy/moon'
 import {
   describeEvent,
   formatDate,
   formatDistance,
   formatIllumination,
+  formatInstantDate,
   formatInstantTime,
   formatTimeZone,
   formatWeekday,
 } from '../format'
 import type { Place } from '../places'
-import { IconButton, ICONS, TextButton } from './controls'
+import { Icon, IconButton, ICONS, TextButton } from './controls'
 import { EventMark } from './EventMark'
-import { Fact, Facts, Instant } from './Fact'
+import { Facts, Instant } from './Fact'
+import { MoonIcon } from './MoonIcon'
 import { SkyFacts } from './SkyFacts'
 import { ThaiFacts } from './ThaiFacts'
 
@@ -34,76 +45,283 @@ interface LunarInfoProps {
   detail: ReactNode
 }
 
+const PRINCIPAL_KINDS: ReadonlySet<EventKind> = new Set([
+  'new-moon',
+  'first-quarter',
+  'full-moon',
+  'last-quarter',
+])
+
+const isInSupportedRange = (instant: Date): boolean => {
+  const d = toCalendarDate(instant)
+  return compareDates(d, MIN_DATE) >= 0 && compareDates(d, MAX_DATE) <= 0
+}
+
 /** The second panel, which moves to the free column of the yearly layout. */
 const SECOND =
   'relative rounded-2xl bg-background/85 lg:-mx-4 lg:px-4 lg:py-2 lg:in-data-[view=year]:[grid-area:sky] lg:in-data-[view=year]:max-h-[max(17rem,calc(100dvh-33.5rem))] lg:in-data-[view=year]:self-center lg:in-data-[view=year]:overflow-y-auto'
 
 export function LunarInfo(props: LunarInfoProps) {
-  const { moment, phase, state, timeZone, thai, playing, place, onSelect, onMoment, onChoosePlace, onCycle, detail } = props
+  const { moment, phase, state, timeZone, thai, playing, place, onSelect, onMoment, onChoosePlace, onCycle, detail } =
+    props
   const { date } = phase
-  const events = getYearEvents(date.year).byDay.get(date.month * 100 + date.day) ?? []
+  const dayEvents = getYearEvents(date.year).byDay.get(date.month * 100 + date.day) ?? []
+
+  // Separate the principal phase event matching today's phase name to avoid repeating the same label twice.
+  const exactPhaseEvent = dayEvents.find((e) => PRINCIPAL_KINDS.has(e.kind) && describeEvent(e) === phase.name) ?? null
+  const otherEvents = dayEvents.filter((e) => e !== exactPhaseEvent)
+
+  const upcoming = useMemo(
+    () =>
+      [
+        { kind: 'full-moon' as const, label: 'Full moon', time: state.nextFullMoon },
+        { kind: 'new-moon' as const, label: 'New moon', time: state.nextNewMoon },
+      ].sort((a, b) => a.time.getTime() - b.time.getTime()),
+    [state.nextFullMoon, state.nextNewMoon],
+  )
+
+  const cycle = useMemo(() => getLunarCycle(moment), [moment])
+  const cycleSpan = cycle.end.getTime() - cycle.start.getTime()
+  const cycleProgress = cycleSpan > 0 ? Math.min(Math.max((moment.getTime() - cycle.start.getTime()) / cycleSpan, 0), 1) : 0
+  const [hoveredPhase, setHoveredPhase] = useState<CyclePhase | null>(null)
+
+  const isExactPhaseMoment = exactPhaseEvent !== null && exactPhaseEvent.time.getTime() === moment.getTime()
+  const illuminationPercent = Math.min(Math.max(state.illumination * 100, 0), 100)
+
   return (
     // The yearly layout has a free column, so there the sky gets its own place in the page grid.
-    <div className="[grid-area:info] lg:-mx-4 lg:max-h-[calc(100dvh-8rem)] lg:self-center lg:overflow-y-auto lg:px-4 lg:pt-7 lg:in-data-[view=year]:contents">
-      <section aria-label="Lunar information" className="relative rounded-2xl bg-background/85 lg:-mx-4 lg:px-4 lg:py-2 lg:in-data-[view=year]:[grid-area:info] lg:in-data-[view=year]:self-center">
-        <div className="flex h-9 items-center">
-          <p className="w-24 text-sm text-secondary">{formatWeekday(date)}</p>
-          <IconButton
-            label="Previous day"
-            icon={ICONS.previous}
-            disabled={isSameDate(date, MIN_DATE)}
-            onClick={() => onSelect(addDays(date, -1))}
-          />
-          <IconButton
-            label="Next day"
-            icon={ICONS.next}
-            disabled={isSameDate(date, MAX_DATE)}
-            onClick={() => onSelect(addDays(date, 1))}
-          />
+    <div className="[grid-area:info] lg:-mx-4 lg:max-h-[calc(100dvh-8rem)] lg:self-center lg:overflow-x-hidden lg:overflow-y-auto lg:px-4 lg:pt-7 lg:in-data-[view=year]:contents">
+      <section
+        aria-label="Lunar information"
+        className="relative rounded-2xl bg-background/85 lg:-mx-4 lg:px-4 lg:py-2 lg:in-data-[view=year]:[grid-area:info] lg:in-data-[view=year]:self-center"
+      >
+        {/* Top bar: weekday on left, prev/next day controls on top-right */}
+        <div className="flex h-9 items-center justify-between gap-2">
+          <p className="type-overline truncate">{formatWeekday(date)}</p>
+          <div className="-mr-2 flex items-center">
+            <IconButton
+              label="Previous day"
+              icon={ICONS.previous}
+              disabled={isSameDate(date, MIN_DATE)}
+              onClick={() => onSelect(addDays(date, -1))}
+            />
+            <IconButton
+              label="Next day"
+              icon={ICONS.next}
+              tooltipEnd
+              disabled={isSameDate(date, MAX_DATE)}
+              onClick={() => onSelect(addDays(date, 1))}
+            />
+          </div>
         </div>
-        {/* Playback changes this several times a second, too fast to read out. */}
+
+        {/* Date & phase hierarchy; playback changes too quickly to announce */}
         <div aria-live={playing ? 'off' : 'polite'}>
-          <h2 className="font-display text-hero font-medium whitespace-nowrap">{formatDate(date)}</h2>
-          <p className="mt-1 text-lg text-primary">
-            <span className="font-display">{phase.name}</span> <span className="text-base text-secondary">at {formatInstantTime(moment)}</span>
-          </p>
+          <h2 className="font-display text-hero font-medium whitespace-nowrap text-highlight">{formatDate(date)}</h2>
+          <div className="mt-1 flex min-h-6 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="font-display text-base font-medium text-primary">{phase.name}</span>
+            {exactPhaseEvent ? (
+              <button
+                type="button"
+                aria-current={isExactPhaseMoment ? 'time' : undefined}
+                onClick={() => onMoment(exactPhaseEvent.time)}
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs tabular-nums transition-colors ${
+                  isExactPhaseMoment
+                    ? 'bg-elevated text-highlight ring-1 ring-accent'
+                    : 'bg-elevated/60 text-secondary hover:bg-elevated hover:text-highlight'
+                }`}
+              >
+                <EventMark kind={exactPhaseEvent.kind} className="size-2.5" />
+                <span>Exact {formatInstantTime(exactPhaseEvent.time)}</span>
+              </button>
+            ) : (
+              <span className="text-xs tabular-nums text-secondary">at {formatInstantTime(moment)}</span>
+            )}
+          </div>
         </div>
-        {events.length > 0 && (
-          <ul aria-label="Events on this day" className="mt-2 -ml-2">
-            {events.map((event) => (
-              <li key={event.kind}>
-                <button
-                  type="button"
-                  onClick={() => onMoment(event.time)}
-                  className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-sm text-primary transition-colors hover:bg-elevated hover:text-highlight"
-                >
-                  <EventMark kind={event.kind} className="size-3" />
-                  {describeEvent(event)}
-                  <span className="ml-auto text-secondary">{formatInstantTime(event.time)}</span>
-                </button>
-              </li>
-            ))}
+
+        {/* Other notable events on this day (e.g. eclipses, supermoon, perigee/apogee) */}
+        {otherEvents.length > 0 && (
+          <ul aria-label="Events on this day" className="mt-2 -mx-2 space-y-0.5">
+            {otherEvents.map((event) => {
+              const active = event.time.getTime() === moment.getTime()
+              return (
+                <li key={event.kind}>
+                  <button
+                    type="button"
+                    aria-current={active ? 'time' : undefined}
+                    onClick={() => onMoment(event.time)}
+                    className={`flex h-8 w-full items-center gap-2 rounded-lg px-2 text-xs transition-colors hover:bg-elevated hover:text-highlight ${
+                      active ? 'bg-elevated text-highlight ring-1 ring-accent' : 'text-primary'
+                    }`}
+                  >
+                    <EventMark kind={event.kind} className="size-3 shrink-0" />
+                    <span className="truncate font-medium">{describeEvent(event)}</span>
+                    <span className="ml-auto shrink-0 tabular-nums text-secondary">{formatInstantTime(event.time)}</span>
+                  </button>
+                </li>
+              )
+            })}
           </ul>
         )}
-        {!detail && <div className="mt-3">
-          <Facts>
-            <Fact term="Illumination">{formatIllumination(state.illumination)}</Fact>
-            <Fact term="Moon age">{state.ageDays.toFixed(1)} days</Fact>
-            <Fact term="Distance">{formatDistance(state.distanceKm)}</Fact>
-            <Fact term="Next full moon">
-              <Instant value={state.nextFullMoon} />
-            </Fact>
-            <Fact term="Next new moon">
-              <Instant value={state.nextNewMoon} />
-            </Fact>
-            {thai && <ThaiFacts date={date} />}
-          </Facts>
-        </div>}
-        <div className="mt-1 -ml-3">
-          <TextButton onClick={onCycle}>Show this lunar cycle</TextButton>
-        </div>
-        <p className="mt-1 text-xs text-secondary">Times in {formatTimeZone(timeZone)}</p>
+
+        {!detail && (
+          <div className="mt-4 space-y-4">
+            {/* Illumination highlight with compact progress bar */}
+            <div>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="type-label">Illumination</span>
+                <span className="type-stat text-lg tabular-nums text-highlight">
+                  {formatIllumination(state.illumination)}
+                </span>
+              </div>
+              <div
+                role="meter"
+                aria-label="Lunar illumination"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Number(illuminationPercent.toFixed(1))}
+                aria-valuetext={formatIllumination(state.illumination)}
+                className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-elevated"
+              >
+                <div
+                  style={{ width: `${Math.max(illuminationPercent, 1.5)}%` }}
+                  className={`h-full rounded-full bg-primary ${
+                    playing ? '' : 'transition-[width] duration-300 ease-out motion-reduce:transition-none'
+                  }`}
+                />
+              </div>
+            </div>
+
+            {/* Two-column astronomical stat grid */}
+            <dl className="grid grid-cols-2 gap-3 border-t border-border/60 pt-3 tabular-nums">
+              <div className="min-w-0">
+                <dt className="type-label">Moon age</dt>
+                <dd className="type-stat mt-0.5 text-base text-highlight">{state.ageDays.toFixed(1)} d</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="type-label">Distance</dt>
+                <dd className="type-stat mt-0.5 text-base text-highlight">{formatDistance(state.distanceKm)}</dd>
+              </div>
+            </dl>
+
+            {/* Thai lunar calendar facts when enabled */}
+            {thai && (
+              <div className="border-t border-border/60 pt-3">
+                <Facts>
+                  <ThaiFacts date={date} />
+                </Facts>
+              </div>
+            )}
+
+            {/* Compact interactive 8-phase lunar cycle indicator */}
+            <div className="border-t border-border/60 pt-3">
+              <div className="flex min-h-4 items-baseline justify-between gap-2">
+                <span className={hoveredPhase ? 'min-w-0 truncate text-xs font-medium text-highlight' : 'type-overline'}>
+                  {hoveredPhase ? hoveredPhase.name : 'Lunar cycle'}
+                </span>
+                <span className="shrink-0 text-2xs tabular-nums text-secondary">
+                  {hoveredPhase
+                    ? `${formatInstantDate(hoveredPhase.time)} · ${formatInstantTime(hoveredPhase.time)}`
+                    : `${Math.round(cycleProgress * 100)}%`}
+                </span>
+              </div>
+              <div
+                role="group"
+                aria-label="Eight phases of this lunar cycle"
+                onPointerLeave={() => setHoveredPhase(null)}
+                className="mt-2 grid grid-cols-8 gap-0.5"
+              >
+                {cycle.phases.map((item) => {
+                  const active = item.name === phase.name
+                  const enabled = isInSupportedRange(item.time)
+                  return (
+                    <button
+                      key={item.name}
+                      type="button"
+                      disabled={!enabled}
+                      aria-pressed={active}
+                      aria-label={`${item.name}, ${formatInstantDate(item.time)} at ${formatInstantTime(item.time)}`}
+                      onPointerEnter={() => setHoveredPhase(item)}
+                      onFocus={() => setHoveredPhase(item)}
+                      onBlur={() => setHoveredPhase((current) => (current?.name === item.name ? null : current))}
+                      onClick={() => onMoment(item.time)}
+                      className={`grid h-7 place-items-center rounded-md transition-colors disabled:cursor-default disabled:opacity-35 ${
+                        active
+                          ? 'bg-elevated ring-1 ring-accent'
+                          : 'opacity-70 hover:bg-elevated/70 hover:opacity-100'
+                      }`}
+                    >
+                      <MoonIcon illumination={item.illumination} waxing={item.waxing} className="size-4" />
+                    </button>
+                  )
+                })}
+              </div>
+              <div aria-hidden="true" className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-elevated">
+                <div
+                  style={{ width: `${Math.max(cycleProgress * 100, 1.5)}%` }}
+                  className={`h-full rounded-full bg-secondary ${
+                    playing ? '' : 'transition-[width] duration-300 ease-out motion-reduce:transition-none'
+                  }`}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={onCycle}
+                className="mt-2 -mx-2 flex h-8 w-[calc(100%+1rem)] items-center justify-between rounded-lg px-2 text-xs font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight"
+              >
+                <span>Explore lunar cycle</span>
+                <Icon path={ICONS.next} />
+              </button>
+            </div>
+
+            {/* Upcoming lunar phases sorted chronologically */}
+            <div className="border-t border-border/60 pt-3">
+              <h3 className="type-overline mb-1.5">Upcoming</h3>
+              <ul className="-mx-2 space-y-0.5">
+                {upcoming.map((item) => {
+                  const enabled = isInSupportedRange(item.time)
+                  return (
+                    <li key={item.kind}>
+                      <button
+                        type="button"
+                        disabled={!enabled}
+                        onClick={() => onMoment(item.time)}
+                        className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-xs transition-colors hover:bg-elevated hover:text-highlight disabled:cursor-default disabled:opacity-40"
+                      >
+                        <EventMark kind={item.kind} className="size-3 shrink-0 text-primary" />
+                        <span className="font-medium text-primary">{item.label}</span>
+                        <span className="ml-auto shrink-0 tabular-nums text-secondary">
+                          <Instant value={item.time} />
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          </div>
+        )}
+
+        {detail && (
+          <div className="mt-2 -mx-2">
+            <button
+              type="button"
+              onClick={onCycle}
+              className="flex h-8 w-full items-center justify-between rounded-lg px-2 text-xs font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight"
+            >
+              <span>Explore lunar cycle</span>
+              <Icon path={ICONS.next} />
+            </button>
+          </div>
+        )}
+
+        {/* Clear calculation reference time and timezone */}
+        <p className="mt-3 border-t border-border/40 pt-2 text-2xs tabular-nums text-secondary">
+          {formatInstantTime(moment)} · {formatTimeZone(timeZone)}
+        </p>
       </section>
+
       {detail ? (
         <section aria-label="Details" className={`${SECOND} max-lg:mt-4 lg:mt-2`}>
           {detail}
@@ -126,34 +344,41 @@ function Sky({ place, date, moment, onChoosePlace }: SkyProps) {
   const id = useId()
   const [open, setOpen] = useState(false)
   return (
-    <section aria-label="Local sky" className={`${SECOND} max-lg:mt-2`}>
-      <div className="-ml-2 flex items-center justify-between">
-        {place && (
+    <section aria-label="Observer sky" className={`${SECOND} max-lg:mt-2 lg:mt-2`}>
+      <div className="-mx-2 flex items-center justify-between gap-1">
+        {place ? (
           <button
             type="button"
             aria-expanded={open}
-            aria-controls={open ? id : undefined}
-            onClick={() => setOpen(!open)}
-            className="flex h-9 min-w-0 items-center gap-2 rounded-lg px-2 text-sm font-medium transition-colors hover:bg-elevated"
+            aria-controls={id}
+            onClick={() => setOpen((was) => !was)}
+            className="group flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-left text-xs font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight"
           >
-            <svg
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-              className={`size-3 shrink-0 fill-none stroke-secondary transition-transform ${open ? 'rotate-90' : ''}`}
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d={ICONS.next} />
-            </svg>
-            <span className="truncate">Sky from {place.name}</span>
+            <span className="shrink-0 text-secondary transition-transform duration-200 group-hover:text-highlight group-aria-expanded:rotate-90 motion-reduce:transition-none">
+              <Icon path={ICONS.next} />
+            </span>
+            <span className="min-w-0 truncate">
+              <span className="text-secondary">Observer · </span>
+              <span className="text-highlight">{place.name}</span>
+            </span>
           </button>
+        ) : (
+          <TextButton onClick={onChoosePlace}>Set observer location</TextButton>
         )}
-        <TextButton onClick={onChoosePlace}>{place ? 'Change' : 'Choose a place for moonrise and moonset'}</TextButton>
+        {place && <TextButton onClick={onChoosePlace}>Change</TextButton>}
       </div>
-      {place && open && (
-        <div id={id} className="py-2">
-          <SkyFacts place={place} date={date} moment={moment} />
+      {place && (
+        <div
+          id={id}
+          className={`grid transition-[grid-template-rows,visibility] duration-200 ease-out motion-reduce:transition-none ${
+            open ? 'grid-rows-[1fr]' : 'invisible grid-rows-[0fr]'
+          }`}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div className="pt-1 pb-2">
+              <SkyFacts place={place} date={date} moment={moment} />
+            </div>
+          </div>
         </div>
       )}
     </section>
