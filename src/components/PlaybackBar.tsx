@@ -21,7 +21,7 @@ export function PlaybackBar(props: PlaybackBarProps) {
   const previous = travel(journey, interval, -1)
   const next = travel(journey, interval, 1)
   return (
-    <div role="group" aria-label="Time travel" className="relative flex items-center max-md:basis-full">
+    <div role="group" aria-label="Time travel" className="relative flex items-center">
       <IconButton
         label={`Back one ${interval}`}
         icon={ICONS.stepBack}

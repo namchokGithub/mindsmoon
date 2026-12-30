@@ -1,104 +1,184 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { MAX_YEAR, MIN_YEAR } from '../astronomy/calendar-date'
+import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import {
+  addDays,
+  addMonths,
+  daysInMonth,
+  isSameDate,
+  MAX_YEAR,
+  MIN_YEAR,
+  toCalendarDate,
+  withMonth,
+  type CalendarDate,
+} from '../astronomy/calendar-date'
+import { getYearEvents, type EventKind } from '../astronomy/events'
+import { describeEvent, formatDate, MONTH_NAMES } from '../format'
+import { IconButton, ICONS } from './controls'
+import { EventMark, rarestKind } from './EventMark'
 
-const SPAN = MAX_YEAR - MIN_YEAR
-const YEARS = Array.from({ length: SPAN + 1 }, (_, i) => MIN_YEAR + i)
+const MS_PER_DAY = 86_400_000
+const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
+/** Where a month has a short tick. Its first day has a long one. */
+const TICK_DAYS = [6, 11, 16, 21, 26]
+/** A year of every event would be a row of marks without gaps. */
+const MARKED: ReadonlySet<EventKind> = new Set(['new-moon', 'full-moon', 'lunar-eclipse'])
 
-const position = (year: number) => `${((year - MIN_YEAR) / SPAN) * 100}%`
-const clampYear = (year: number) => Math.min(Math.max(year, MIN_YEAR), MAX_YEAR)
+/** Whole days since the start of the year, in a calendar without clock changes. */
+const dayIndex = ({ year, month, day }: CalendarDate) => (Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 1)) / MS_PER_DAY
+const markedEvents = ({ year, month, day }: CalendarDate) =>
+  (getYearEvents(year).byDay.get(month * 100 + day) ?? []).filter(({ kind }) => MARKED.has(kind))
 
 interface YearTimelineProps {
-  year: number
-  /** Added to every label, for the Buddhist Era. Positions stay the same. */
-  labelOffset: number
-  onChange: (year: number) => void
+  moment: Date
+  /** Changes with the calendar and timezone, unlike the moment. */
+  selected: CalendarDate
+  /** Added to the year shown, for the Buddhist Era. */
+  yearOffset: number
+  onChange: (date: CalendarDate) => void
 }
 
-export function YearTimeline({ year, labelOffset, onChange }: YearTimelineProps) {
+/** One year from January to December, with a day to pick at every point and the full and new moons above. */
+export function YearTimeline({ moment, selected, yearOffset, onChange }: YearTimelineProps) {
+  const { year, month } = selected
+  const days = daysInMonth(year, 2) + 337
   const ruler = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState(false)
-  // Round years depend on the era.
-  const decades = YEARS.filter((option) => (option + labelOffset) % 10 === 0)
-  const ticks = YEARS.map((option) => `M${option - MIN_YEAR} 0V${decades.includes(option) ? 10 : 5}`).join('')
+  /** The day under the mouse. */
+  const [pointed, setPointed] = useState<CalendarDate | null>(null)
 
-  const moveTo = (next: number) => {
-    const clamped = clampYear(next)
-    if (clamped !== year) onChange(clamped)
+  /** Share of the year that has passed at an instant, by the clock on the wall. */
+  const shareAt = (instant: Date) =>
+    (dayIndex(toCalendarDate(instant)) + (instant.getHours() + instant.getMinutes() / 60) / 24) / days
+  const share = shareAt(moment)
+  const { long, short } = useMemo(() => {
+    const tick = (tickMonth: number, day: number, length: number) =>
+      `M${dayIndex({ year, month: tickMonth, day })} 0V${length}`
+    return {
+      long: `${MONTHS.map((each) => tick(each, 1, 10)).join('')}M${days} 0V10`,
+      short: MONTHS.flatMap((each) => TICK_DAYS.map((day) => tick(each, day, 5))).join(''),
+    }
+  }, [year, days])
+  const marks = [...getYearEvents(year).byDay.values()]
+    .map((events) => events.filter(({ kind }) => MARKED.has(kind)))
+    .filter((events) => events.length > 0)
+
+  const moveTo = (next: CalendarDate) => {
+    if (!isSameDate(next, selected)) onChange(next)
   }
-
-  const moveToPointer = (event: PointerEvent) => {
+  const dateAt = (event: PointerEvent): CalendarDate => {
     const { left, width } = ruler.current!.getBoundingClientRect()
-    moveTo(MIN_YEAR + Math.round(((event.clientX - left) / width) * SPAN))
+    const index = Math.floor(((event.clientX - left) / width) * days)
+    return addDays({ year, month: 1, day: 1 }, Math.min(Math.max(index, 0), days - 1))
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return
-    const targets: Record<string, number> = {
-      ArrowLeft: year - 1,
-      ArrowDown: year - 1,
-      ArrowRight: year + 1,
-      ArrowUp: year + 1,
-      PageDown: year - 10,
-      PageUp: year + 10,
-      Home: MIN_YEAR,
-      End: MAX_YEAR,
+    const targets: Record<string, CalendarDate> = {
+      ArrowLeft: addDays(selected, -1),
+      ArrowDown: addDays(selected, -1),
+      ArrowRight: addDays(selected, 1),
+      ArrowUp: addDays(selected, 1),
+      PageDown: addMonths(selected, -1),
+      PageUp: addMonths(selected, 1),
+      Home: { year, month: 1, day: 1 },
+      End: { year, month: 12, day: 31 },
     }
     const target = targets[event.key]
-    if (target === undefined) return
+    if (!target) return
     event.preventDefault()
+    setPointed(null)
     moveTo(target)
   }
 
+  const labelled = dragging || !pointed ? selected : pointed
+  const labelShare = labelled === selected ? share : (dayIndex(labelled) + 0.5) / days
+  const describeMarks = (date: CalendarDate) => markedEvents(date).map((event) => `, ${describeEvent(event)}`).join('')
+
   return (
-    <div
-      role="slider"
-      tabIndex={0}
-      aria-label="Year"
-      aria-valuemin={MIN_YEAR}
-      aria-valuemax={MAX_YEAR}
-      aria-valuenow={year}
-      aria-valuetext={String(year + labelOffset)}
-      onKeyDown={onKeyDown}
-      onPointerDown={(event) => {
-        if (event.button !== 0) return
-        event.currentTarget.setPointerCapture(event.pointerId)
-        setDragging(true)
-        moveToPointer(event)
-      }}
-      onPointerMove={(event) => {
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) moveToPointer(event)
-      }}
-      onLostPointerCapture={() => setDragging(false)}
-      className="group relative h-11 min-w-0 flex-1 cursor-ew-resize touch-pan-y rounded-md px-4 select-none"
-    >
-      <div ref={ruler} className="relative h-full text-xs text-secondary">
-        <svg
-          aria-hidden="true"
-          viewBox={`0 0 ${SPAN} 10`}
-          preserveAspectRatio="none"
-          className="absolute top-3 h-2.5 w-full overflow-visible stroke-secondary/60"
-        >
-          <path d={ticks} vectorEffect="non-scaling-stroke" strokeWidth="1" />
-        </svg>
-        {decades.map((decade) => (
-          <span
-            key={decade}
-            aria-hidden="true"
-            style={{ left: position(decade) }}
-            className={`absolute top-7 -translate-x-1/2 tabular-nums ${(decade + labelOffset) % 20 === 0 ? '' : 'max-md:hidden'}`}
+    <div className="flex min-w-0 flex-1 items-center">
+      <IconButton
+        label="Previous year"
+        icon={ICONS.previous}
+        disabled={year === MIN_YEAR}
+        onClick={() => onChange(withMonth(selected, year - 1, month))}
+      />
+      <span className="text-sm font-medium tabular-nums max-md:hidden">{year + yearOffset}</span>
+      {/* Small screens have no room for the year, so the buttons stand at the two ends of it. */}
+      <div className="flex max-md:order-last">
+        <IconButton
+          label="Next year"
+          icon={ICONS.next}
+          disabled={year === MAX_YEAR}
+          onClick={() => onChange(withMonth(selected, year + 1, month))}
+        />
+      </div>
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label={`Day of ${year + yearOffset}`}
+        aria-valuemin={1}
+        aria-valuemax={days}
+        aria-valuenow={dayIndex(selected) + 1}
+        aria-valuetext={`${formatDate(selected)}${describeMarks(selected)}`}
+        onKeyDown={onKeyDown}
+        onPointerDown={(event) => {
+          if (event.button !== 0) return
+          event.currentTarget.setPointerCapture(event.pointerId)
+          setDragging(true)
+          moveTo(dateAt(event))
+        }}
+        onPointerMove={(event) => {
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) moveTo(dateAt(event))
+          else if (event.pointerType === 'mouse') setPointed(dateAt(event))
+        }}
+        onPointerLeave={() => setPointed(null)}
+        onLostPointerCapture={() => setDragging(false)}
+        className="group relative h-11 min-w-0 flex-1 cursor-ew-resize touch-pan-y rounded-md px-2 select-none md:px-4"
+      >
+        <div ref={ruler} aria-hidden="true" className="relative h-full text-xs text-secondary">
+          {marks.map((events) => (
+            <span
+              key={events[0]!.time.getTime()}
+              style={{ left: `${shareAt(events[0]!.time) * 100}%` }}
+              className="absolute top-0.5 -translate-x-1/2 text-primary"
+            >
+              <EventMark kind={rarestKind(events)} className="size-1.5 lg:size-2" />
+            </span>
+          ))}
+          <svg
+            viewBox={`0 0 ${days} 10`}
+            preserveAspectRatio="none"
+            className="absolute top-3.5 h-2.5 w-full overflow-visible stroke-secondary/60"
           >
-            {decade + labelOffset}
-          </span>
-        ))}
-        <div
-          aria-hidden="true"
-          style={{ left: position(year) }}
-          className="absolute top-1 h-6 w-0.5 -translate-x-1/2 rounded-full bg-accent transition-[width] group-hover:w-1"
-        >
+            <path d={long} vectorEffect="non-scaling-stroke" strokeWidth="1" />
+            <path d={short} vectorEffect="non-scaling-stroke" strokeWidth="1" className="max-lg:hidden" />
+          </svg>
+          {MONTHS.map((each) => (
+            <span
+              key={each}
+              style={{ left: `${((dayIndex({ year, month: each, day: 1 }) + daysInMonth(year, each) / 2) / days) * 100}%` }}
+              className={`absolute top-7 -translate-x-1/2 ${each === month ? 'text-highlight' : ''}`}
+            >
+              <span className="lg:hidden">{MONTH_NAMES[each - 1]![0]}</span>
+              <span className="max-lg:hidden">{MONTH_NAMES[each - 1]!.slice(0, 3)}</span>
+            </span>
+          ))}
+          {pointed && !dragging && (
+            <div
+              style={{ left: `${labelShare * 100}%` }}
+              className="absolute top-3 h-4 w-px -translate-x-1/2 bg-secondary"
+            />
+          )}
+          <div
+            style={{ left: `${share * 100}%` }}
+            className="absolute top-1 h-6 w-0.5 -translate-x-1/2 rounded-full bg-accent"
+          />
           <span
-            className={`absolute bottom-full left-1/2 mb-1 -translate-x-1/2 rounded-md bg-elevated px-2 py-1 text-sm font-medium text-highlight tabular-nums group-focus-visible:block ${dragging ? '' : 'hidden'}`}
+            // Leans inward toward the ends, so that it never leaves the page.
+            style={{ left: `${labelShare * 100}%`, translate: `${-labelShare * 100}%` }}
+            className={`pointer-events-none absolute bottom-full mb-1 rounded-md bg-elevated px-2 py-1 text-sm font-medium whitespace-nowrap text-highlight tabular-nums group-focus-visible:block ${dragging || pointed ? '' : 'hidden'}`}
           >
-            {year + labelOffset}
+            {labelled.day} {MONTH_NAMES[labelled.month - 1]!.slice(0, 3)}
+            {describeMarks(labelled)}
           </span>
         </div>
       </div>

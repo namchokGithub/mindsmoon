@@ -4,7 +4,6 @@ import {
   atSameClock,
   localInstant,
   toCalendarDate,
-  withMonth,
   type CalendarDate,
 } from './astronomy/calendar-date'
 import { getDayPhase, getMoonOrientation, getMoonState } from './astronomy/moon'
@@ -235,7 +234,7 @@ export function App() {
             onViewChange={(next) => updatePreferences({ view: next })}
             onThaiChange={(next) => updatePreferences({ thai: next })}
           />
-          <div className="sticky bottom-0 z-10 flex items-center gap-x-3 bg-background py-2 [grid-area:timeline] max-md:flex-wrap max-lg:-mx-4 max-lg:px-4 lg:rounded-2xl lg:static lg:py-0 lg:bg-background/85">
+          <div className="sticky bottom-0 z-10 flex items-center gap-x-3 bg-background py-2 [grid-area:timeline] max-md:flex-wrap max-md:gap-x-0 max-lg:-mx-4 max-lg:px-4 max-sm:px-2 lg:rounded-2xl lg:static lg:py-0 lg:bg-background/85">
             <PlaybackBar
               journey={journey}
               playing={playing}
@@ -250,11 +249,12 @@ export function App() {
               onSpeedChange={(next) => updatePreferences({ speed: next })}
             />
             <TextButton onClick={() => select(today)}>Today</TextButton>
-            <div className="flex min-w-0 flex-1">
+            <div className="flex min-w-0 flex-1 max-md:basis-full">
               <YearTimeline
-                year={year}
-                labelOffset={thai ? toBuddhistYear(selected) - year : 0}
-                onChange={(next) => show(atSameClock(withMonth(selected, next, month), moment))}
+                moment={moment}
+                selected={selected}
+                yearOffset={thai ? toBuddhistYear(selected) - year : 0}
+                onChange={(next) => show(atSameClock(next, moment))}
               />
             </div>
           </div>

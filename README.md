@@ -4,7 +4,7 @@ An interactive 3D lunar calendar for exploring the Moon and its phases on any da
 
 - 3D Moon lit for the selected date, with drag or arrow keys to rotate, scroll or pinch to zoom, and a reset to the view from Earth
 - Monthly calendar and a yearly chart of 12 months by 31 days, both with phase illustrations
-- Year slider, month and year selectors, previous and next buttons, and Today
+- Timeline of the year with full moons, new moons and eclipses, month and year selectors, previous and next buttons, and Today
 - Phase name, illumination, Moon age, Earth–Moon distance, next full moon and next new moon
 - Time travel by hour, day, week or month, at 1 to 8 steps per second
 - Lunar events, marked on both calendars and listed by year: principal phases, eclipses, perigee, apogee, supermoons and micromoons
@@ -58,7 +58,7 @@ Astronomy has no official definition of a supermoon. This app calls a full moon 
 
 ## Modes
 
-Every mode shows the same moment. The calendars, playback and the year slider work in all of them.
+Every mode shows the same moment. The calendars, playback and the timeline of the year work in all of them.
 
 - **Orbit:** the angles, the shape of the path and its tilt are calculated. The Earth and the Moon are drawn 10 times too large for the distance between them, and the Sun is only a direction. The Sun always stays on the right. The clouds are one fixed example, not the weather of the date.
 - **Zodiac:** the tropical signs are twelve equal parts of the ecliptic, counted from the March equinox. The constellations follow the official boundaries of the International Astronomical Union, so the two do not match. Positions are seen from the centre of the Earth.
