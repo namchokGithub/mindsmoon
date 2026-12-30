@@ -83,6 +83,7 @@ scripts/        # Texture build script (Python, run with uv)
 - Use WebGL only for the main Moon. Draw calendar illustrations with SVG or Canvas 2D.
 - Keep the 3D canvas on `frameloop="demand"` and stop requesting frames once motion settles.
 - Respect `prefers-reduced-motion` in both Motion and the 3D viewer.
+- Build every control as a custom component. Do not use native `<select>`, `<input>`, or `title` tooltips; use `Picker`, `YearTimeline`, and the `tooltip` utility, and keep their keyboard and ARIA support.
 - Use the design tokens in `src/index.css`. Reserve the accent color for selected and active states, and keep the lunar surface in natural grayscale.
 
 ## Working Conventions

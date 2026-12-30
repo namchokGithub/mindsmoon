@@ -27,13 +27,12 @@ export const DayButton = memo(function DayButton({ phase, selected, today, varia
       aria-pressed={selected}
       aria-current={today ? 'date' : undefined}
       tabIndex={selected ? 0 : -1}
-      title={variant === 'year' ? describeDay(phase) : undefined}
       onClick={() => onSelect(date)}
       style={variant === 'year' ? chartCell(date.month, date.day) : undefined}
       className={
         variant === 'month'
           ? `flex flex-col items-center gap-1 rounded-lg py-1.5 transition-colors ${ring}`
-          : `grid place-items-center rounded-md transition-colors ${ring} ${today && !selected ? 'ring-1 ring-primary' : ''}`
+          : `grid place-items-center rounded-md max-md:after:hidden ${date.day > 15 ? 'tooltip-end' : 'tooltip'} transition-colors ${ring} ${today && !selected ? 'ring-1 ring-primary' : ''}`
       }
     >
       <MoonIcon

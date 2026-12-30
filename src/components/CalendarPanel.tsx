@@ -8,9 +8,10 @@ import {
 } from '../astronomy/calendar-date'
 import { MONTH_NAMES } from '../format'
 import { Calendar, type CalendarView } from './Calendar'
-import { IconButton, ICONS, Select } from './controls'
+import { IconButton, ICONS } from './controls'
+import { Picker } from './Picker'
 
-const MONTH_OPTIONS = MONTH_NAMES.map((text, i) => ({ value: i + 1, text }))
+const MONTH_OPTIONS = MONTH_NAMES.map((text, i) => ({ value: i + 1, text, shortText: text.slice(0, 3) }))
 const YEAR_OPTIONS = Array.from({ length: MAX_YEAR - MIN_YEAR + 1 }, (_, i) => ({
   value: MIN_YEAR + i,
   text: String(MIN_YEAR + i),
@@ -34,21 +35,23 @@ export function CalendarPanel({ view, selected, today, onSelect, onViewChange }:
   const next = addMonths(selected, step)
   return (
     <section aria-label="Calendar" className="relative rounded-2xl bg-background/85 lg:-mx-4 lg:px-4 lg:py-2 [grid-area:calendar] lg:self-center">
-      <div className="mb-2 flex flex-wrap items-center">
+      <div className="relative mb-2 flex flex-wrap items-center">
         <IconButton
           label={`Previous ${view}`}
           icon={ICONS.previous}
           disabled={isSameDate(previous, selected)}
           onClick={() => onSelect(previous)}
         />
-        <Select
+        <Picker
           label="Month"
+          columns={3}
           value={selected.month}
           options={MONTH_OPTIONS}
           onChange={(month) => onSelect(withMonth(selected, selected.year, month))}
         />
-        <Select
+        <Picker
           label="Year"
+          columns={5}
           value={selected.year}
           options={YEAR_OPTIONS}
           onChange={(year) => onSelect(withMonth(selected, year, selected.month))}
