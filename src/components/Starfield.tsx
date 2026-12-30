@@ -53,13 +53,13 @@ function drawStars(canvas: HTMLCanvasElement, { width, height }: Size, stars: re
   }
 }
 
-/** Stars brighter than this twinkle, about one in seventeen. */
-const TWINKLING = 0.7
+/** Stars brighter than this twinkle, about one in nine. */
+const TWINKLING = 0.5
 /**
  * Seconds that each group of stars takes to fade, uneven so that no two keep time. Groups, because the
  * graphics card fades a few layers for free, while an animation per star kept the main thread 10% busy.
  */
-const PERIODS = [2.9, 3.7, 4.3, 5.3, 6.1, 7.1]
+const PERIODS = [1.9, 2.3, 2.9, 3.7, 4.3, 5.3]
 
 /** Most stars are one still drawing. The bright ones are elements, so that CSS can fade them without a redraw. */
 export function Starfield() {

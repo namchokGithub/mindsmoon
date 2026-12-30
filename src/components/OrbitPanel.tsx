@@ -67,9 +67,9 @@ export default function OrbitPanel({ moment, phase, state }: OrbitPanelProps) {
         {eclipse ? `That is close enough for a ${describeEclipse(eclipse).toLowerCase()}.` : 'It misses the shadow, so there is no eclipse.'}
       </p>
       <p className="mt-3 text-xs text-secondary">
-        Not to scale. The Earth and the Moon are drawn 10 times too large for the distance between them, and the Sun is
-        off to the right, about {Math.round(149_597_871 / state.distanceKm / 10) * 10} times farther than the Moon.
-        Angles, the shape of the path and its tilt are calculated.
+        Not to scale. The Earth and the Moon are drawn 10 times too large, and the Sun is off to the right, about{' '}
+        {Math.round(149_597_871 / state.distanceKm / 10) * 10} times farther than the Moon. Angles and the path are
+        calculated. The clouds are only an example.
       </p>
     </>
   )

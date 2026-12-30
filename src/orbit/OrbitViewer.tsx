@@ -2,7 +2,7 @@ import { Line, OrbitControls, useTexture } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useImperativeHandle, useMemo, useRef, type Ref, type RefObject } from 'react'
 import { MathUtils, Matrix4, Quaternion, Spherical, SRGBColorSpace, Vector3, type Group, type Texture } from 'three'
-import earthMap from '../assets/earth-1k.webp'
+import earthMap from '../assets/earth-2k.avif'
 import moonMap from '../assets/moon-color-2k.avif'
 import type { OrbitGeometry, OrbitPoint } from '../astronomy/orbit'
 import { easeStep, useCameraMoves, type CameraActions, type Controls } from '../viewer/camera-moves'
@@ -228,8 +228,12 @@ function Bodies({ orbit, animate, glideSeconds }: BodiesProps) {
   const moon = useRef<Group>(null)
   const earth = useRef<Group>(null)
   const invalidate = useThree((state) => state.invalidate)
+  const anisotropy = useThree((state) => state.gl.capabilities.getMaxAnisotropy())
   const [earthTexture, moonTexture] = useTexture([earthMap, moonMap], (textures) => {
-    for (const texture of textures as Texture[]) texture.colorSpace = SRGBColorSpace
+    for (const texture of textures as Texture[]) {
+      texture.colorSpace = SRGBColorSpace
+      texture.anisotropy = Math.min(anisotropy, 8)
+    }
   }) as [Texture, Texture]
 
   const target = useMemo(() => {
@@ -278,7 +282,7 @@ function Bodies({ orbit, animate, glideSeconds }: BodiesProps) {
     <>
       <group ref={earth}>
         <mesh>
-          <sphereGeometry args={[EARTH_RADIUS, 64, 32]} />
+          <sphereGeometry args={[EARTH_RADIUS, 96, 48]} />
           <meshLambertMaterial map={earthTexture} />
         </mesh>
       </group>

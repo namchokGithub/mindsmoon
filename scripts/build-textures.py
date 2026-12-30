@@ -2,11 +2,11 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy", "pillow", "tifffile", "imagecodecs"]
 # ///
-"""Rebuild the src/assets/moon-* textures from the NASA SVS CGI Moon Kit, and earth-1k.webp from NASA Blue Marble.
+"""Rebuild the src/assets/moon-* textures from the NASA SVS CGI Moon Kit, and earth-2k.avif from NASA Blue Marble.
 
     uv run scripts/build-textures.py <download-dir>
 
-Source files (about 48 MB) are downloaded into <download-dir> when missing.
+Source files (about 49 MB) are downloaded into <download-dir> when missing.
 """
 
 import sys
@@ -21,6 +21,7 @@ BASE = "https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004
 COLOR = "lroc_color_poles_4k.tif"
 ELEVATION = "ldem_16_uint.tif"  # unsigned half-metres
 EARTH = "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography/july/world.topo.200407.3x5400x2700.jpg"
+CLOUDS = "https://assets.science.nasa.gov/content/dam/science/esd/eo/content-feature/bluemarble/images/cloud_combined_2048.jpg"
 OUT = Path(__file__).resolve().parent.parent / "src" / "assets"
 MOON_RADIUS_M = 1_737_400
 # The LROC mosaic has a brown cast; keep a trace of it so the surface reads as neutral grey.
@@ -62,6 +63,19 @@ def normal_map(elevation: np.ndarray, width: int) -> Image.Image:
     return Image.fromarray(np.round((n * 0.5 + 0.5) * 255).astype(np.uint8))
 
 
+def earth_map(ground: Image.Image, clouds: Image.Image) -> Image.Image:
+    """The Earth from space: the ground in July under one composite of clouds, not those of any date."""
+    size = (2048, 1024)
+    surface = np.asarray(ground.convert("RGB").resize(size, Image.Resampling.LANCZOS), np.float32) / 255
+    cover = np.asarray(clouds.convert("L").resize(size, Image.Resampling.LANCZOS), np.float32)[..., None] / 255
+    # The ground map has no air in it, which leaves the sea almost black. Scattered light makes it blue.
+    air = np.array([0.03, 0.08, 0.17], np.float32)
+    surface = surface + air * (1 - surface)
+    # Thin haze would wash the ground out, so only what is clearly cloud counts.
+    cover = np.clip((cover - 0.12) / 0.75, 0, 1) * 0.85
+    return Image.fromarray(np.round((surface * (1 - cover) + 0.95 * cover) * 255).astype(np.uint8))
+
+
 def near_side_disc(color: Image.Image, size: int) -> Image.Image:
     """Orthographic Earth-facing disc for the calendar illustrations."""
     texels = np.asarray(color.convert("L"), np.float32)
@@ -99,8 +113,8 @@ def main() -> None:
     save(normal_map(elevation, 4096), "moon-normal-4k.avif", 58)
     save(normal_map(elevation, 2048), "moon-normal-2k.avif", 60)
     save(near_side_disc(color, 96), "moon-face.webp", 80)
-    earth = Image.open(download(directory, EARTH)).convert("RGB")
-    save(earth.resize((1024, 512), Image.Resampling.LANCZOS), "earth-1k.webp", 80)
+    earth = earth_map(Image.open(download(directory, EARTH)), Image.open(download(directory, CLOUDS)))
+    save(earth, "earth-2k.avif", 60)
 
 
 if __name__ == "__main__":
