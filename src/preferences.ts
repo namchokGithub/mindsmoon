@@ -18,7 +18,7 @@ export interface Preferences {
 }
 
 const KEY = 'mindsmoon'
-export const DEFAULTS: Preferences = { view: 'month', thai: false, astrology: true, simpleMoon: false, interval: 'day', speed: 2, place: null }
+export const DEFAULTS: Preferences = { view: 'month', thai: false, astrology: true, simpleMoon: false, interval: 'day', speed: 8, place: null }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 

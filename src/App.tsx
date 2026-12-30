@@ -106,6 +106,34 @@ export function App() {
     return () => clearTimeout(timer)
   }, [playing, journey, interval, speed, go])
 
+  // Space plays and pauses, except in a sheet, which covers the controls.
+  useEffect(() => {
+    if (sheet) return
+    // Browsers count a clicked button as :focus-visible once a key goes down, so this keeps its own record.
+    let clicked = true
+    const onPointerDown = () => {
+      clicked = true
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== ' ') clicked = false
+      if (event.key !== ' ' || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
+      const button = (event.target as Element).closest<HTMLElement>('button, [role="button"]')
+      if (button) {
+        // Space presses a button reached with the keyboard. One that was only clicked gives it up.
+        if (!clicked || button.ariaExpanded === 'true') return
+        button.blur()
+      }
+      event.preventDefault()
+      if (!event.repeat) setPlaying((latest) => !latest)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [sheet])
+
   const close = () => setSheet(null)
   const glideSeconds = playing ? 1 / speed : 0
   const setAstrology = (next: boolean) => updatePreferences({ astrology: next })

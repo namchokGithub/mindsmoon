@@ -29,7 +29,7 @@ export function PlaybackBar(props: PlaybackBarProps) {
         onClick={() => previous && onStep(previous)}
       />
       <IconButton
-        label={playing ? 'Pause' : 'Play'}
+        label={playing ? 'Pause (Space)' : 'Play (Space)'}
         icon={playing ? ICONS.pause : ICONS.play}
         disabled={!next && !playing}
         onClick={() => onPlayingChange(!playing)}
