@@ -46,7 +46,8 @@ export default function OrbitPanel({ moment, phase, state, layers, onLayersChang
     <>
       <div className="flex items-center gap-4">
         <MoonIcon illumination={phase.illumination} waxing={phase.waxing} textured className="size-16 shrink-0" />
-        <p className="text-sm text-primary">{explainPhase(orbit.elongation)}</p>
+        {/* As tall as the longest of its texts, so that nothing below it moves. */}
+        <p className="min-h-20 text-sm text-primary">{explainPhase(orbit.elongation)}</p>
       </div>
       <div className="mt-3">
         <Facts>

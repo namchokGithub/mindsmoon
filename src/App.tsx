@@ -497,7 +497,7 @@ export function App() {
             state={state}
             timeZone={timeZone}
             thai={thai}
-            playing={playing}
+            glideSeconds={glideSeconds}
             place={place}
             hidden={pocket !== null && dockOpen}
             onSelect={select}

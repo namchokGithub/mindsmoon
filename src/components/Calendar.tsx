@@ -1,12 +1,12 @@
 import { AnimatePresence, useIsPresent } from 'motion/react'
 import * as m from 'motion/react-m'
-import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { addDays, addMonths, firstWeekday, isSameDate, type CalendarDate } from '../astronomy/calendar-date'
 import { getYearEvents } from '../astronomy/events'
 import { getMonthPhases } from '../astronomy/moon'
 import { MONTH_NAMES } from '../format'
-import { GLIDE_STEPS } from '../playback'
 import { chartCell, DayButton } from './DayButton'
+import { SelectionRing } from './SelectionRing'
 
 export type CalendarView = 'month' | 'year'
 
@@ -97,7 +97,7 @@ function MonthDays({ selected, today, thai, glideSeconds, onSelect }: CalendarPr
         row={Math.floor(cell / 7)}
         glideSeconds={glideSeconds}
         area="2 / 1 / 3 / 2"
-        className="rounded-lg [translate:calc(var(--column)*(100%+var(--gap)))_calc(var(--row)*(100%+var(--gap)))]"
+        className="rounded-lg ring-2 pocket:ring-inset [translate:calc(var(--column)*(100%+var(--gap)))_calc(var(--row)*(100%+var(--gap)))]"
       />
     </DayGrid>
   )
@@ -157,49 +157,9 @@ function YearChart({ selected, today, thai, glideSeconds, onSelect }: CalendarPr
         glideSeconds={glideSeconds}
         area="2 / 2 / 3 / 3"
         // Narrow windows have the days going down.
-        className="rounded-md [translate:calc(var(--row)*100%)_calc(var(--column)*100%)] md:[translate:calc(var(--column)*100%)_calc(var(--row)*100%)] pocket:[translate:calc(var(--row)*100%)_calc(var(--column)*100%)]"
+        className="rounded-md ring-2 pocket:ring-inset [translate:calc(var(--row)*100%)_calc(var(--column)*100%)] md:[translate:calc(var(--column)*100%)_calc(var(--row)*100%)] pocket:[translate:calc(var(--row)*100%)_calc(var(--column)*100%)]"
       />
     </DayGrid>
-  )
-}
-
-interface SelectionRingProps {
-  /** Cells from the first day. */
-  column: number
-  row: number
-  glideSeconds: number
-  /** The cell of the first day. With an open end it would reach to the edge of the calendar. */
-  area: string
-  className: string
-}
-
-/** Marks the selected day. It slides along a row or a column, and fades over to a day anywhere else. */
-function SelectionRing({ column, row, glideSeconds, area, className }: SelectionRingProps) {
-  const last = useRef({ column, row, jumps: 0 })
-  if (column !== last.current.column || row !== last.current.row) {
-    const jumped = column !== last.current.column && row !== last.current.row
-    last.current = { column, row, jumps: last.current.jumps + Number(jumped) }
-  }
-  // Short enough to rest on each day at a slow pace, instead of standing between two.
-  const seconds = glideSeconds ? Math.min(glideSeconds * GLIDE_STEPS, 0.3) : 0.25
-  return (
-    <AnimatePresence initial={false}>
-      <m.span
-        key={last.current.jumps}
-        aria-hidden="true"
-        style={{ gridArea: area }}
-        className="pointer-events-none absolute inset-0"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: Math.min(seconds, 0.2) }}
-      >
-        <span
-          style={{ '--column': column, '--row': row, transition: `translate ${seconds}s ${glideSeconds ? 'linear' : 'ease-out'}` } as CSSProperties}
-          className={`block size-full ring-2 ring-accent pocket:ring-inset motion-reduce:transition-none! ${className}`}
-        />
-      </m.span>
-    </AnimatePresence>
   )
 }
 

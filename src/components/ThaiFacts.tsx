@@ -24,9 +24,10 @@ export function ThaiFacts({ date }: { date: CalendarDate }) {
             <span className="block text-secondary">
               {lunar.waxing ? 'Waxing' : 'Waning'} {lunar.day}, {lunar.secondEighth ? 'second month 8' : `month ${lunar.month}`}
             </span>
-            {(lunar.festival || lunar.holyDay) && (
-              <span className="block">{lunar.festival ? `${lunar.festival}${lunar.holyDay ? ', holy day' : ''}` : 'Holy day (wan phra)'}</span>
-            )}
+            {/* There on every day, so that nothing below it moves. */}
+            <span className="block min-h-5">
+              {lunar.festival ? `${lunar.festival}${lunar.holyDay ? ', holy day' : ''}` : lunar.holyDay && 'Holy day (wan phra)'}
+            </span>
             {date.year > THAI_LUNAR_ANNOUNCED_YEAR && (
               <span className="block text-secondary">From the almanac, not yet announced</span>
             )}

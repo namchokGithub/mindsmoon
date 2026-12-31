@@ -1,3 +1,5 @@
+import { AnimatePresence } from 'motion/react'
+import * as m from 'motion/react-m'
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import {
   addDays,
@@ -9,7 +11,7 @@ import {
   type CalendarDate,
 } from '../astronomy/calendar-date'
 import { getLunarCycle, type CyclePhase } from '../astronomy/cycle'
-import { getYearEvents, type EventKind } from '../astronomy/events'
+import { getYearEvents, type EventKind, type LunarEvent } from '../astronomy/events'
 import type { DayPhase, MoonState } from '../astronomy/moon'
 import {
   describeEvent,
@@ -26,8 +28,10 @@ import { Icon, IconButton, ICONS, TextButton } from './controls'
 import { EventMark } from './EventMark'
 import { Facts, Instant } from './Fact'
 import { MoonIcon } from './MoonIcon'
+import { SelectionRing } from './SelectionRing'
 import { SkyFacts } from './SkyFacts'
 import { ThaiFacts } from './ThaiFacts'
+import { useGlide, useLapGlide } from './use-glide'
 
 interface LunarInfoProps {
   moment: Date
@@ -35,7 +39,8 @@ interface LunarInfoProps {
   state: MoonState
   timeZone: string
   thai: boolean
-  playing: boolean
+  /** Seconds between playback steps, or zero while paused. */
+  glideSeconds: number
   place: Place | null
   /** The open dock of a phone covers it. */
   hidden: boolean
@@ -64,7 +69,7 @@ const SECOND =
   'relative rounded-2xl bg-background/85 lg:-mx-4 lg:px-4 lg:py-2 lg:in-data-[view=year]:[grid-area:sky] lg:in-data-[view=year]:max-h-[max(17rem,calc(100dvh-33.5rem))] lg:in-data-[view=year]:self-center lg:in-data-[view=year]:overflow-y-auto'
 
 export function LunarInfo(props: LunarInfoProps) {
-  const { moment, phase, state, timeZone, thai, playing, place, hidden, onSelect, onMoment, onChoosePlace, onCycle, detail } =
+  const { moment, phase, state, timeZone, thai, glideSeconds, place, hidden, onSelect, onMoment, onChoosePlace, onCycle, detail } =
     props
   const { date } = phase
   const dayEvents = getYearEvents(date.year).byDay.get(date.month * 100 + date.day) ?? []
@@ -85,6 +90,7 @@ export function LunarInfo(props: LunarInfoProps) {
   const cycle = useMemo(() => getLunarCycle(moment), [moment])
   const cycleSpan = cycle.end.getTime() - cycle.start.getTime()
   const cycleProgress = cycleSpan > 0 ? Math.min(Math.max((moment.getTime() - cycle.start.getTime()) / cycleSpan, 0), 1) : 0
+  const phaseIndex = cycle.phases.findIndex(({ name }) => name === phase.name)
   const [hoveredPhase, setHoveredPhase] = useState<CyclePhase | null>(null)
 
   const isExactPhaseMoment = exactPhaseEvent !== null && exactPhaseEvent.time.getTime() === moment.getTime()
@@ -118,9 +124,9 @@ export function LunarInfo(props: LunarInfoProps) {
         </div>
 
         {/* Date & phase hierarchy; playback changes too quickly to announce */}
-        <div aria-live={playing ? 'off' : 'polite'}>
+        <div aria-live={glideSeconds ? 'off' : 'polite'}>
           <h2 className="font-display text-hero font-medium whitespace-nowrap text-highlight">{formatDate(date)}</h2>
-          <div className="mt-1 flex min-h-6 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <div className="mt-1 flex h-6 items-baseline gap-x-2 whitespace-nowrap">
             <span className="font-display text-base font-medium text-primary">{phase.name}</span>
             {exactPhaseEvent ? (
               <button
@@ -142,33 +148,10 @@ export function LunarInfo(props: LunarInfoProps) {
           </div>
         </div>
 
-        {/* Other notable events on this day (e.g. eclipses, supermoon, perigee/apogee) */}
-        {otherEvents.length > 0 && (
-          <ul aria-label="Events on this day" className="mt-2 -mx-2 space-y-0.5">
-            {otherEvents.map((event) => {
-              const active = event.time.getTime() === moment.getTime()
-              return (
-                <li key={event.kind}>
-                  <button
-                    type="button"
-                    aria-current={active ? 'time' : undefined}
-                    onClick={() => onMoment(event.time)}
-                    className={`flex h-8 w-full pocket:h-11 items-center gap-2 rounded-lg px-2 text-xs transition-colors hover:bg-elevated hover:text-highlight ${
-                      active ? 'bg-elevated text-highlight ring-1 ring-accent' : 'text-primary'
-                    }`}
-                  >
-                    <EventMark kind={event.kind} className="size-3 shrink-0" />
-                    <span className="truncate font-medium">{describeEvent(event)}</span>
-                    <span className="ml-auto shrink-0 tabular-nums text-secondary">{formatInstantTime(event.time)}</span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
+        <DayEvents events={otherEvents} moment={moment} onMoment={onMoment} />
 
         {!detail && (
-          <div className="mt-4 space-y-4">
+          <div className="mt-2 space-y-4">
             {/* Illumination highlight with compact progress bar */}
             <div>
               <div className="flex items-baseline justify-between gap-2">
@@ -186,12 +169,7 @@ export function LunarInfo(props: LunarInfoProps) {
                 aria-valuetext={formatIllumination(state.illumination)}
                 className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-elevated"
               >
-                <div
-                  style={{ width: `${Math.max(illuminationPercent, 1.5)}%` }}
-                  className={`h-full rounded-full bg-primary ${
-                    playing ? '' : 'transition-[width] duration-300 ease-out motion-reduce:transition-none'
-                  }`}
-                />
+                <LevelBar share={state.illumination} glideSeconds={glideSeconds} />
               </div>
             </div>
 
@@ -232,8 +210,20 @@ export function LunarInfo(props: LunarInfoProps) {
                 role="group"
                 aria-label="Eight phases of this lunar cycle"
                 onPointerLeave={() => setHoveredPhase(null)}
-                className="mt-2 grid grid-cols-8 gap-0.5 pocket:-mx-2 pocket:gap-0 pocket:max-[23rem]:grid-cols-4 pocket:landscape:max-[44rem]:grid-cols-4"
+                className="relative mt-2 grid grid-cols-8 gap-(--gap) [--gap:0.125rem] pocket:-mx-2 pocket:[--gap:0rem] pocket:max-[23rem]:grid-cols-4 pocket:landscape:max-[44rem]:grid-cols-4"
               >
+                {/* First, so that it lies behind the moons. */}
+                <SelectionRing
+                  column={phaseIndex}
+                  row={0}
+                  reach={2}
+                  glideSeconds={glideSeconds}
+                  area="1 / 1 / 2 / 2"
+                  // The narrowest windows have two rows of four.
+                  className={`rounded-md bg-elevated ring-1 pocket:ring-inset [translate:calc(var(--column)*(100%+var(--gap)))] ${
+                    phaseIndex < 4 ? '' : 'pocket:max-[23rem]:[translate:calc((var(--column)-4)*100%)_100%] pocket:landscape:max-[44rem]:[translate:calc((var(--column)-4)*100%)_100%]'
+                  }`}
+                />
                 {cycle.phases.map((item) => {
                   const active = item.name === phase.name
                   const enabled = isInSupportedRange(item.time)
@@ -248,9 +238,9 @@ export function LunarInfo(props: LunarInfoProps) {
                       onFocus={() => setHoveredPhase(item)}
                       onBlur={() => setHoveredPhase((current) => (current?.name === item.name ? null : current))}
                       onClick={() => onMoment(item.time)}
-                      className={`grid h-7 place-items-center pocket:h-11 rounded-md transition-colors disabled:cursor-default disabled:opacity-35 ${
+                      className={`relative grid h-7 place-items-center pocket:h-11 rounded-md transition disabled:cursor-default disabled:opacity-35 ${
                         active
-                          ? 'bg-elevated ring-1 ring-accent'
+                          ? ''
                           : 'opacity-70 hover:bg-elevated/70 hover:opacity-100'
                       }`}
                     >
@@ -260,12 +250,7 @@ export function LunarInfo(props: LunarInfoProps) {
                 })}
               </div>
               <div aria-hidden="true" className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-elevated">
-                <div
-                  style={{ width: `${Math.max(cycleProgress * 100, 1.5)}%` }}
-                  className={`h-full rounded-full bg-secondary ${
-                    playing ? '' : 'transition-[width] duration-300 ease-out motion-reduce:transition-none'
-                  }`}
-                />
+                <CycleBar share={cycleProgress} cycle={cycle.start.getTime()} glideSeconds={glideSeconds} />
               </div>
               <button
                 type="button"
@@ -333,6 +318,67 @@ export function LunarInfo(props: LunarInfoProps) {
       )}
     </div>
   )
+}
+
+interface DayEventsProps {
+  events: readonly LunarEvent[]
+  moment: Date
+  onMoment: (moment: Date) => void
+}
+
+/** The other events of the day, in one row that is there on every day, so that nothing below it moves. */
+function DayEvents({ events, moment, onMoment }: DayEventsProps) {
+  const alone = events.length === 1
+  return (
+    <div className="relative mt-2 -mx-2 h-8 pocket:h-11">
+      <AnimatePresence initial={false}>
+        {events.length > 0 && (
+          <m.ul
+            key={events[0]!.time.getTime()}
+            aria-label="Events on this day"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, pointerEvents: 'none' }}
+            transition={{ duration: 0.2 }}
+            className="absolute inset-0 flex gap-0.5"
+          >
+            {events.map((event, i) => {
+              const active = event.time.getTime() === moment.getTime()
+              const time = formatInstantTime(event.time)
+              return (
+                <li key={event.kind} className={`min-w-0 ${alone ? 'flex-1' : ''}`}>
+                  <button
+                    type="button"
+                    aria-label={`${describeEvent(event)}, ${time}`}
+                    aria-current={active ? 'time' : undefined}
+                    onClick={() => onMoment(event.time)}
+                    // Several have no room for their times, which then show on hover.
+                    className={`${alone ? '' : i ? 'tooltip-end' : 'tooltip'} flex size-full items-center gap-2 rounded-lg px-2 text-xs transition-colors hover:bg-elevated hover:text-highlight ${
+                      active ? 'bg-elevated text-highlight ring-1 ring-accent ring-inset' : 'text-primary'
+                    }`}
+                  >
+                    <EventMark kind={event.kind} className="size-3 shrink-0" />
+                    <span className="truncate font-medium">{describeEvent(event)}</span>
+                    {alone && <span className="ml-auto shrink-0 tabular-nums text-secondary">{time}</span>}
+                  </button>
+                </li>
+              )
+            })}
+          </m.ul>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+const barWidth = (share: number) => ({ width: `${Math.max(share * 100, 1.5)}%` })
+
+function LevelBar({ share, glideSeconds }: { share: number; glideSeconds: number }) {
+  return <div style={barWidth(useGlide(share, glideSeconds))} className="h-full rounded-full bg-primary" />
+}
+
+function CycleBar({ share, cycle, glideSeconds }: { share: number; cycle: number; glideSeconds: number }) {
+  return <div style={barWidth(useLapGlide(share, cycle, glideSeconds))} className="h-full rounded-full bg-secondary" />
 }
 
 interface SkyProps {

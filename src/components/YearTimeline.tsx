@@ -16,7 +16,7 @@ import { getYearEvents, type EventKind } from '../astronomy/events'
 import { describeEvent, formatDate, MONTH_NAMES } from '../format'
 import { IconButton, ICONS } from './controls'
 import { EventMark, rarestKind } from './EventMark'
-import { useGlide } from './use-glide'
+import { useLapGlide } from './use-glide'
 
 const MS_PER_DAY = 86_400_000
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
@@ -42,12 +42,7 @@ interface GlidingProps {
 
 /** Runs along the year to a new share of it. When playback enters another year it comes in from the start. */
 function Gliding({ share, year, glideSeconds, children }: GlidingProps) {
-  const last = useRef({ year, passed: 0 })
-  if (year !== last.current.year) {
-    last.current = { year, passed: last.current.passed + (glideSeconds ? year - last.current.year : 0) }
-  }
-  const { passed } = last.current
-  return children(Math.min(Math.max(useGlide(passed + share, glideSeconds) - passed, 0), 1))
+  return children(useLapGlide(share, year, glideSeconds))
 }
 
 interface YearTimelineProps {

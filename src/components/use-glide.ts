@@ -36,3 +36,16 @@ export function useGlide(target: number, glideSeconds: number | null): number {
   }, [target, glideSeconds, animate])
   return value
 }
+
+/**
+ * A share from 0 to 1 that starts over with each lap, such as a year. Playback into the next lap comes
+ * in from the start, instead of running all the way back. Steps of about a whole lap go straight there.
+ */
+export function useLapGlide(share: number, lap: number, glideSeconds: number | null): number {
+  const last = useRef({ share, lap, passed: 0 })
+  if (share !== last.current.share || lap !== last.current.lap) {
+    const next = glideSeconds && lap > last.current.lap && share + 1 - last.current.share < 0.75
+    last.current = { share, lap, passed: last.current.passed + (next ? 1 : 0) }
+  }
+  return Math.min(Math.max(useGlide(last.current.passed + share, glideSeconds) - last.current.passed, 0), 1)
+}
