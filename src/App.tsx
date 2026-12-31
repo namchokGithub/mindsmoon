@@ -365,22 +365,20 @@ export function App() {
     />
   );
   const playback = (
-    <>
-      <PlaybackBar
-        journey={journey}
-        playing={playing}
-        interval={interval}
-        speed={speed}
-        onStep={(next) => {
-          setPlaying(false);
-          go(next);
-        }}
-        onPlayingChange={setPlaying}
-        onIntervalChange={(next) => updatePreferences({ interval: next })}
-        onSpeedChange={(next) => updatePreferences({ speed: next })}
-      />
-      <TextButton onClick={() => select(today)}>Today</TextButton>
-    </>
+    <PlaybackBar
+      journey={journey}
+      playing={playing}
+      interval={interval}
+      speed={speed}
+      dock={pocket !== null}
+      onStep={(next) => {
+        setPlaying(false);
+        go(next);
+      }}
+      onPlayingChange={setPlaying}
+      onIntervalChange={(next) => updatePreferences({ interval: next })}
+      onSpeedChange={(next) => updatePreferences({ speed: next })}
+    />
   );
   const timeline = (
     <YearTimeline
@@ -513,10 +511,9 @@ export function App() {
               open={dockOpen}
               onOpenChange={setDockOpen}
               date={formatDate(selected)}
+              onToday={() => select(today)}
               calendar={calendar}>
-              <div className="flex items-center justify-between">
-                {playback}
-              </div>
+              {playback}
               <div className="flex">{timeline}</div>
             </Dock>
           ) : (
@@ -524,6 +521,7 @@ export function App() {
               {calendar}
               <div className="reveal sticky bottom-0 z-10 [--reveal-delay:1.3s] flex items-center gap-x-3 bg-background py-2 [grid-area:timeline] max-lg:-mx-4 max-lg:px-4 lg:rounded-2xl lg:static lg:mt-4 lg:py-0 lg:bg-background/85">
                 {playback}
+                <TextButton onClick={() => select(today)}>Today</TextButton>
                 <div className="flex min-w-0 flex-1">{timeline}</div>
                 <FooterSocialLinks />
               </div>

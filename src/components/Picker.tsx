@@ -147,7 +147,7 @@ export function Picker<T extends string | number>({ label, value, options, colum
           onMouseDown={(event) => event.preventDefault()}
           style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
           className={`absolute left-0 z-20 grid max-h-64 w-full max-w-80 min-w-32 gap-1 overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-2 ${
-            up ? 'bottom-10 pocket:bottom-12' : 'top-10 scroll-mb-28 pocket:top-12 pocket:scroll-mb-4'
+            up ? 'bottom-10 pocket:bottom-11 pocket:max-w-none' : 'top-10 scroll-mb-28 pocket:top-12 pocket:scroll-mb-4'
           }`}
         >
           {options.map((option, index) => (

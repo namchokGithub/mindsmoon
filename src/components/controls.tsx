@@ -7,6 +7,8 @@ interface IconButtonProps {
   disabled?: boolean
   /** Aligns the hover tooltip to the right edge so it does not overflow a narrow column. */
   tooltipEnd?: boolean
+  /** For the one main action of a group. */
+  filled?: boolean
   onClick: () => void
 }
 
@@ -25,7 +27,7 @@ export const ICONS = {
   swap: 'M3 5.5h10m0 0L10.5 3M13 5.5 10.5 8M13 10.5H3m0 0L5.5 8M3 10.5 5.5 13',
 }
 
-export function IconButton({ label, icon, disabled, tooltipEnd, onClick }: IconButtonProps) {
+export function IconButton({ label, icon, disabled, tooltipEnd, filled, onClick }: IconButtonProps) {
   return (
     <button
       type="button"
@@ -33,9 +35,15 @@ export function IconButton({ label, icon, disabled, tooltipEnd, onClick }: IconB
       // Stays focusable, so reaching the end of the range does not drop keyboard focus.
       aria-disabled={disabled}
       onClick={disabled ? undefined : onClick}
-      className={`${tooltipEnd ? 'tooltip-end' : 'tooltip'} grid size-9 shrink-0 place-items-center rounded-full pocket:size-11 text-primary transition-colors hover:bg-elevated hover:text-highlight aria-disabled:cursor-default aria-disabled:opacity-30 aria-disabled:hover:bg-transparent`}
+      className={`${tooltipEnd ? 'tooltip-end' : 'tooltip'} group/icon grid size-9 shrink-0 place-items-center rounded-full pocket:size-11 text-primary transition-colors hover:bg-elevated hover:text-highlight aria-disabled:cursor-default aria-disabled:opacity-30 aria-disabled:hover:bg-transparent pocket:active:bg-elevated`}
     >
-      <Icon path={icon} />
+      {filled ? (
+        <span className="grid size-10 place-items-center rounded-full bg-primary text-background transition-colors group-active/icon:bg-highlight [&_path]:fill-current">
+          <Icon path={icon} />
+        </span>
+      ) : (
+        <Icon path={icon} />
+      )}
     </button>
   )
 }

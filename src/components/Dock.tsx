@@ -7,13 +7,14 @@ interface DockProps {
   onOpenChange: (open: boolean) => void
   /** The selected date, on the handle. */
   date: string
+  onToday: () => void
   /** Mounted only while some of it shows, because it is the heaviest part of the page during playback. */
   calendar: ReactNode
   children: ReactNode
 }
 
 /** The bottom of a phone: the controls of time, with the calendar in a tray that a finger pulls up. */
-export function Dock({ open, onOpenChange, date, calendar, children }: DockProps) {
+export function Dock({ open, onOpenChange, date, onToday, calendar, children }: DockProps) {
   const id = useId()
   const tray = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
@@ -72,7 +73,7 @@ export function Dock({ open, onOpenChange, date, calendar, children }: DockProps
       <div className="rounded-t-2xl border-t border-border bg-surface px-2 pr-[max(0.5rem,env(safe-area-inset-right,0px))] pb-[calc(0.1875rem+env(safe-area-inset-bottom,0px))] transition-[translate] duration-250 ease-out in-data-covered:translate-y-full motion-reduce:transition-none landscape:border-l">
         <div className="@container">
           {/* The drag belongs to the row and not to the button, which would take the end of it for a click. */}
-          <div {...drag} className="touch-none">
+          <div {...drag} className="relative touch-none">
             <button
               type="button"
               aria-label={`Calendar, ${date}`}
@@ -80,11 +81,18 @@ export function Dock({ open, onOpenChange, date, calendar, children }: DockProps
               aria-controls={id}
               onClick={() => onOpenChange(!open)}
               // Reaches above the dock, so that a thumb finds it without making the dock taller.
-              className="relative flex h-7 w-full items-end justify-center gap-1 rounded-t-2xl text-xs font-medium text-primary before:absolute before:inset-x-0 before:-top-4 before:bottom-0 focus-visible:-outline-offset-2"
+              className="relative flex h-7 w-full items-end justify-center gap-1 rounded-t-2xl text-xs font-medium text-primary before:absolute before:inset-x-0 before:-top-4 before:bottom-0 landscape:aria-expanded:before:top-0 focus-visible:-outline-offset-2"
             >
               <span aria-hidden="true" className="absolute top-1.5 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-secondary/60" />
               <span>{date}</span>
               <Chevron className={`mb-0.5 text-secondary ${open ? '' : 'rotate-180'}`} />
+            </button>
+            <button
+              type="button"
+              onClick={onToday}
+              className={`absolute right-0 bottom-0 flex h-7 min-w-11 items-end justify-end px-1.5 text-xs font-medium text-secondary transition-colors before:absolute before:inset-0 before:-top-4 hover:text-highlight active:text-highlight focus-visible:-outline-offset-2 ${open ? 'landscape:before:top-0' : ''}`}
+            >
+              Today
             </button>
           </div>
           <div
@@ -94,7 +102,7 @@ export function Dock({ open, onOpenChange, date, calendar, children }: DockProps
             onTransitionEnd={(event) => {
               if (event.target === event.currentTarget && !open && event.currentTarget.offsetHeight === 0) setMounted(false)
             }}
-            className="h-0 max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-var(--head)-var(--dock))] overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none] transition-[height] duration-300 ease-out motion-reduce:transition-none"
+            className="h-0 max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-var(--head)-var(--dock))] overflow-x-hidden overflow-y-auto overscroll-contain portrait:max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-var(--head)-var(--dock)-1rem)] [scrollbar-width:none] transition-[height] duration-300 ease-out motion-reduce:transition-none"
           >
             {mounted && (
               <div ref={content} className="border-b border-border/60 pt-1 pb-2">
