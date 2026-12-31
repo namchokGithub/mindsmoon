@@ -6,9 +6,10 @@ const REST_SECONDS = 0.5
 
 /**
  * A number that runs to each new target. During playback it goes at an even pace and never stops
- * between steps, which are `glideSeconds` apart. At rest it eases in.
+ * between steps, which are `glideSeconds` apart. At rest it eases in. With null it follows at once,
+ * as under a finger.
  */
-export function useGlide(target: number, glideSeconds: number): number {
+export function useGlide(target: number, glideSeconds: number | null): number {
   const animate = !useReducedMotion()
   const [value, setValue] = useState(target)
   const shown = useRef(target)
@@ -19,7 +20,7 @@ export function useGlide(target: number, glideSeconds: number): number {
       shown.current = next
       setValue(next)
     }
-    if (!animate) {
+    if (!animate || glideSeconds === null) {
       show(target)
       return
     }

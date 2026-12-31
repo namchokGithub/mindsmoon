@@ -30,14 +30,14 @@ interface CalendarPanelProps {
   selected: CalendarDate
   today: CalendarDate
   thai: boolean
-  playing: boolean
+  glideSeconds: number
   onSelect: (date: CalendarDate) => void
   onViewChange: (view: CalendarView) => void
   onThaiChange: (thai: boolean) => void
 }
 
 export function CalendarPanel(props: CalendarPanelProps) {
-  const { view, selected, today, thai, playing, onSelect, onViewChange, onThaiChange } = props
+  const { view, selected, today, thai, glideSeconds, onSelect, onViewChange, onThaiChange } = props
   const step = view === 'month' ? 1 : 12
   const previous = addMonths(selected, -step)
   const next = addMonths(selected, step)
@@ -75,7 +75,7 @@ export function CalendarPanel(props: CalendarPanelProps) {
           <Tabs label="Calendar view" value={view} options={VIEWS} onChange={onViewChange} />
         </div>
       </div>
-      <Calendar view={view} selected={selected} today={today} thai={thai} playing={playing} onSelect={onSelect} />
+      <Calendar view={view} selected={selected} today={today} thai={thai} glideSeconds={glideSeconds} onSelect={onSelect} />
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
         <Tabs
           pill

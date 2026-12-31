@@ -367,7 +367,7 @@ export function App() {
       selected={selected}
       today={today}
       thai={thai}
-      playing={playing}
+      glideSeconds={glideSeconds}
       onSelect={select}
       onViewChange={(next) => updatePreferences({ view: next })}
       onThaiChange={(next) => updatePreferences({ thai: next })}
@@ -394,6 +394,7 @@ export function App() {
       moment={moment}
       selected={selected}
       yearOffset={thai ? toBuddhistYear(selected) - year : 0}
+      glideSeconds={glideSeconds}
       onChange={(next) => show(atSameClock(next, moment))}
     />
   );

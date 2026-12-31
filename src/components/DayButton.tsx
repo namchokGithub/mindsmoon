@@ -32,7 +32,8 @@ function describe(phase: DayPhase, events: readonly LunarEvent[], lunar: ThaiLun
 export const DayButton = memo(function DayButton({ phase, events = [], thai, selected, today, variant, onSelect }: DayButtonProps) {
   const { date, illumination, waxing } = phase
   const lunar = thai ? toThaiLunar(date) : null
-  const ring = selected ? 'ring-2 ring-accent' : 'hover:bg-elevated'
+  // The ring of the selected day belongs to the calendar, where it moves from day to day.
+  const hover = selected ? '' : 'hover:bg-elevated'
   return (
     <button
       type="button"
@@ -44,8 +45,8 @@ export const DayButton = memo(function DayButton({ phase, events = [], thai, sel
       style={variant === 'year' ? chartCell(date.month, date.day) : undefined}
       className={
         variant === 'month'
-          ? `flex flex-col items-center rounded-lg max-lg:after:hidden tooltip-end transition-colors ${thai ? 'gap-0.5 py-1' : 'gap-1 py-1.5 pocket:gap-0.5 pocket:py-1'} ${ring}`
-          : `grid place-items-center rounded-md max-md:after:hidden pocket:after:hidden ${date.day > 15 ? 'tooltip-end' : 'tooltip'} transition-colors ${ring} ${today && !selected ? 'ring-1 ring-primary' : ''}`
+          ? `flex flex-col items-center rounded-lg max-lg:after:hidden tooltip-end transition-colors ${thai ? 'gap-0.5 py-1' : 'gap-1 py-1.5 pocket:gap-0.5 pocket:py-1'} ${hover}`
+          : `grid place-items-center rounded-md max-md:after:hidden pocket:after:hidden ${date.day > 15 ? 'tooltip-end' : 'tooltip'} transition-colors ${hover} ${today && !selected ? 'ring-1 ring-primary' : ''}`
       }
     >
       <MoonIcon
@@ -62,7 +63,7 @@ export const DayButton = memo(function DayButton({ phase, events = [], thai, sel
       )}
       {variant === 'month' && (
         <span
-          className={`px-1 text-xs ${
+          className={`px-1 text-xs transition-colors ${
             today ? 'border-b-2 border-primary font-semibold text-highlight' : selected ? 'text-highlight' : 'text-secondary'
           }`}
         >
