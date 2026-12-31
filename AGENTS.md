@@ -30,7 +30,7 @@ Shared instructions for AI coding agents working in this repository, regardless 
 - **State Management:** React state in `src/App.tsx`, with preferences in `localStorage` through `src/preferences.ts`; no library
 - **Testing:** Vitest
 - **Package Manager:** pnpm
-- **Deployment:** Cloudflare Pages (build `pnpm build`, output `dist`). No CI/CD or Pages project is configured in this repository.
+- **Deployment:** GitHub Pages, from the `release` branch only, through `.github/workflows/deploy.yml`. The build also works on Cloudflare Pages (build `pnpm build`, output `dist`).
 
 ## Commands
 

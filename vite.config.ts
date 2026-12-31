@@ -11,6 +11,8 @@ const licenseText = readFileSync(new URL('./LICENSE', import.meta.url), 'utf8')
 const licenseTitle = licenseText.split(/\r?\n/, 1)[0]?.trim() || pkg.license || 'MIT License'
 
 export default defineConfig({
+  // Relative, so that the site also works in a folder, as on GitHub Pages.
+  base: './',
   plugins: [react(), tailwindcss()],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),

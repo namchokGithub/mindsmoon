@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-const TRACK = '/the_mountain-space-438391.mp3'
+const TRACK = `${import.meta.env.BASE_URL}the_mountain-space-438391.mp3`
 const VOLUME = 0.3
 
 /**

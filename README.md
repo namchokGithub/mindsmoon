@@ -29,7 +29,18 @@ pnpm build      # typecheck, then build to dist/
 pnpm preview    # serve dist/ locally
 ```
 
-## Deploy to Cloudflare Pages
+## Deploy
+
+### GitHub Pages
+
+A push to the `release` branch tests, builds and publishes the site through `.github/workflows/deploy.yml`. No other branch does. The repository needs these settings once:
+
+1. In Settings, Pages, set the source to GitHub Actions.
+2. In Settings, Environments, `github-pages`, allow deployments from the `release` branch. GitHub allows only the default branch at first.
+
+GitHub Pages ignores `public/_headers`, so browsers check the files again after ten minutes.
+
+### Cloudflare Pages
 
 Connect the repository in the Cloudflare dashboard with these settings:
 
