@@ -33,10 +33,26 @@ export function IconButton({ label, icon, disabled, tooltipEnd, onClick }: IconB
       // Stays focusable, so reaching the end of the range does not drop keyboard focus.
       aria-disabled={disabled}
       onClick={disabled ? undefined : onClick}
-      className={`${tooltipEnd ? 'tooltip-end' : 'tooltip'} grid size-9 shrink-0 place-items-center rounded-full text-primary transition-colors hover:bg-elevated hover:text-highlight aria-disabled:cursor-default aria-disabled:opacity-30 aria-disabled:hover:bg-transparent`}
+      className={`${tooltipEnd ? 'tooltip-end' : 'tooltip'} grid size-9 shrink-0 place-items-center rounded-full pocket:size-11 text-primary transition-colors hover:bg-elevated hover:text-highlight aria-disabled:cursor-default aria-disabled:opacity-30 aria-disabled:hover:bg-transparent`}
     >
       <Icon path={icon} />
     </button>
+  )
+}
+
+/** Points down, and up while the button around it is expanded. */
+export function Chevron({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      className={`size-3 shrink-0 fill-none stroke-current transition-transform motion-reduce:transition-none ${className}`}
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m3 6 5 5 5-5" />
+    </svg>
   )
 }
 
@@ -64,7 +80,7 @@ export function TextButton({ pressed, disabled, onClick, children }: TextButtonP
       // Stays focusable, like IconButton.
       aria-disabled={disabled}
       onClick={disabled ? undefined : onClick}
-      className="h-9 shrink-0 rounded-full px-3 text-sm font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight aria-pressed:text-highlight aria-pressed:ring-2 aria-pressed:ring-accent aria-pressed:ring-inset aria-disabled:cursor-default aria-disabled:opacity-30 aria-disabled:hover:bg-transparent"
+      className="h-9 shrink-0 rounded-full px-3 pocket:h-11 @max-[18rem]:px-1.5 text-sm font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight aria-pressed:text-highlight aria-pressed:ring-2 aria-pressed:ring-accent aria-pressed:ring-inset aria-disabled:cursor-default aria-disabled:opacity-30 aria-disabled:hover:bg-transparent"
     >
       {children}
     </button>
@@ -83,11 +99,11 @@ interface TabsProps<T extends string> {
 
 /** A choice between views that are all visible at once. */
 export function Tabs<T extends string>({ label, value, options, pill, onChange }: TabsProps<T>) {
-  const shape = pill ? 'h-8 rounded-full px-4' : 'h-9 border-b-2 px-2'
+  const shape = pill ? 'h-8 rounded-full px-4 pocket:h-11' : 'h-9 border-b-2 px-2 whitespace-nowrap pocket:h-11 pocket:min-w-11 @max-[19.5rem]:px-1 pocket:landscape:max-[37.5rem]:px-1.5'
   const on = pill ? 'bg-primary text-background' : 'border-accent text-highlight'
   const off = pill ? 'text-secondary hover:text-highlight' : 'border-transparent text-secondary hover:text-highlight'
   return (
-    <div role="group" aria-label={label} className={pill ? 'flex rounded-full bg-surface p-1 in-[dialog]:bg-background' : 'flex'}>
+    <div role="group" aria-label={label} className={pill ? 'flex rounded-full bg-surface p-1 pocket:bg-background pocket:p-0 in-[dialog]:bg-background' : 'flex'}>
       {options.map((option) => (
         <button
           key={option.value}
@@ -116,7 +132,7 @@ export function Switch({ checked, onChange, children }: SwitchProps) {
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="group flex h-9 items-center gap-2 text-left text-sm text-primary transition-colors hover:text-highlight"
+      className="group flex h-9 items-center gap-2 pocket:h-11 text-left text-sm text-primary transition-colors hover:text-highlight"
     >
       <span
         aria-hidden="true"

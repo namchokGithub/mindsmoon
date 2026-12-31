@@ -76,7 +76,7 @@ function useViewer(enabled: boolean) {
   }
 }
 
-/** Tracks where the disc sits inside the canvas layer. */
+/** Tracks where the disc sits inside the canvas layer. The box around it can move it without a change of its size. */
 function useStage(layer: HTMLElement | null, disc: HTMLElement | null): Stage | null {
   const [stage, setStage] = useState<Stage | null>(null)
   useEffect(() => {
@@ -93,6 +93,7 @@ function useStage(layer: HTMLElement | null, disc: HTMLElement | null): Stage | 
     const observer = new ResizeObserver(measure)
     observer.observe(layer)
     observer.observe(disc)
+    observer.observe(disc.parentElement!)
     return () => observer.disconnect()
   }, [layer, disc])
   return stage
@@ -240,7 +241,7 @@ export function MoonStage(props: MoonStageProps) {
           </ErrorBoundary>
         )}
       </div>
-      <div className="reveal pointer-events-none relative flex flex-col items-center pt-10 [--reveal-delay:0.9s] [grid-area:stage]">
+      <div className="reveal pointer-events-none relative flex flex-col items-center pt-10 pocket:pt-11 [--reveal-delay:0.9s] [grid-area:stage]">
         <div className="@container-size grid w-full flex-1 place-items-center">
           <div
             ref={setDisc}
@@ -325,7 +326,7 @@ function LoadingStatus({ simple, viewer, detail, onSimpleChange, onRetry, onAct 
   return (
     <div
       role="status"
-      className="z-1 flex h-6 items-center justify-center text-xs whitespace-nowrap text-secondary max-lg:absolute max-lg:top-full"
+      className="z-1 flex h-6 items-center justify-center text-xs whitespace-nowrap text-secondary max-lg:absolute max-lg:top-full pocket:static pocket:h-5"
     >
       {line && (
         <p key={line.text} className={`flex items-center gap-1 ${line.action ? '' : 'appear-late'}`}>
@@ -339,7 +340,7 @@ function LoadingStatus({ simple, viewer, detail, onSimpleChange, onRetry, onAct 
                 line.onAction?.()
                 onAct()
               }}
-              className="pointer-events-auto h-6 rounded-full px-2 font-medium text-primary transition-colors hover:text-highlight"
+              className="pointer-events-auto relative h-6 rounded-full px-2 before:absolute before:inset-x-0 before:-top-5 before:bottom-0 font-medium text-primary transition-colors hover:text-highlight"
             >
               {line.action}
             </button>

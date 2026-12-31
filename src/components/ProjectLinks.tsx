@@ -40,7 +40,7 @@ export function ExternalLinkIcon({ className = 'size-3' }: { className?: string 
 /** Compact GitHub and LinkedIn icon links for the main footer bar. */
 export function FooterSocialLinks() {
   return (
-    <div className="flex shrink-0 items-center gap-0.5 max-md:ml-auto">
+    <div className="flex shrink-0 items-center gap-0.5">
       <span aria-hidden="true" className="mr-1 hidden h-4 w-px bg-border/70 lg:block" />
       <a
         href={PROJECT_LINKS.github}

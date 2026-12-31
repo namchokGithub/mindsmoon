@@ -37,6 +37,8 @@ interface LunarInfoProps {
   thai: boolean
   playing: boolean
   place: Place | null
+  /** The open dock of a phone covers it. */
+  hidden: boolean
   onSelect: (date: CalendarDate) => void
   onMoment: (moment: Date) => void
   onChoosePlace: () => void
@@ -62,7 +64,7 @@ const SECOND =
   'relative rounded-2xl bg-background/85 lg:-mx-4 lg:px-4 lg:py-2 lg:in-data-[view=year]:[grid-area:sky] lg:in-data-[view=year]:max-h-[max(17rem,calc(100dvh-33.5rem))] lg:in-data-[view=year]:self-center lg:in-data-[view=year]:overflow-y-auto'
 
 export function LunarInfo(props: LunarInfoProps) {
-  const { moment, phase, state, timeZone, thai, playing, place, onSelect, onMoment, onChoosePlace, onCycle, detail } =
+  const { moment, phase, state, timeZone, thai, playing, place, hidden, onSelect, onMoment, onChoosePlace, onCycle, detail } =
     props
   const { date } = phase
   const dayEvents = getYearEvents(date.year).byDay.get(date.month * 100 + date.day) ?? []
@@ -90,13 +92,13 @@ export function LunarInfo(props: LunarInfoProps) {
 
   return (
     // The yearly layout has a free column, so there the sky gets its own place in the page grid.
-    <div className="[grid-area:info] lg:-mx-4 lg:max-h-[calc(100dvh-8rem)] lg:self-center lg:overflow-x-hidden lg:overflow-y-auto lg:px-4 lg:pt-7 lg:in-data-[view=year]:contents">
+    <div inert={hidden} className="[grid-area:info] pocket:-mx-4 pocket:overflow-x-hidden pocket:overflow-y-auto pocket:overscroll-contain pocket:px-4 pocket:pt-1 pocket:pb-6 lg:-mx-4 lg:max-h-[calc(100dvh-8rem)] lg:self-center lg:overflow-x-hidden lg:overflow-y-auto lg:px-4 lg:pt-7 lg:in-data-[view=year]:contents">
       <section
         aria-label="Lunar information"
         className="reveal relative rounded-2xl bg-background/85 [--reveal-delay:1s] lg:-mx-4 lg:px-4 lg:py-2 lg:in-data-[view=year]:[grid-area:info] lg:in-data-[view=year]:self-center"
       >
         {/* Top bar: weekday on left, prev/next day controls on top-right */}
-        <div className="flex h-9 items-center justify-between gap-2">
+        <div className="flex h-9 items-center justify-between gap-2 pocket:h-11">
           <p className="type-overline truncate">{formatWeekday(date)}</p>
           <div className="-mr-2 flex items-center">
             <IconButton
@@ -125,7 +127,7 @@ export function LunarInfo(props: LunarInfoProps) {
                 type="button"
                 aria-current={isExactPhaseMoment ? 'time' : undefined}
                 onClick={() => onMoment(exactPhaseEvent.time)}
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs tabular-nums transition-colors ${
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs tabular-nums transition-colors pocket:relative pocket:before:absolute pocket:before:inset-x-0 pocket:before:-inset-y-3 ${
                   isExactPhaseMoment
                     ? 'bg-elevated text-highlight ring-1 ring-accent'
                     : 'bg-elevated/60 text-secondary hover:bg-elevated hover:text-highlight'
@@ -151,7 +153,7 @@ export function LunarInfo(props: LunarInfoProps) {
                     type="button"
                     aria-current={active ? 'time' : undefined}
                     onClick={() => onMoment(event.time)}
-                    className={`flex h-8 w-full items-center gap-2 rounded-lg px-2 text-xs transition-colors hover:bg-elevated hover:text-highlight ${
+                    className={`flex h-8 w-full pocket:h-11 items-center gap-2 rounded-lg px-2 text-xs transition-colors hover:bg-elevated hover:text-highlight ${
                       active ? 'bg-elevated text-highlight ring-1 ring-accent' : 'text-primary'
                     }`}
                   >
@@ -230,7 +232,7 @@ export function LunarInfo(props: LunarInfoProps) {
                 role="group"
                 aria-label="Eight phases of this lunar cycle"
                 onPointerLeave={() => setHoveredPhase(null)}
-                className="mt-2 grid grid-cols-8 gap-0.5"
+                className="mt-2 grid grid-cols-8 gap-0.5 pocket:-mx-2 pocket:gap-0 pocket:max-[23rem]:grid-cols-4 pocket:landscape:max-[44rem]:grid-cols-4"
               >
                 {cycle.phases.map((item) => {
                   const active = item.name === phase.name
@@ -246,7 +248,7 @@ export function LunarInfo(props: LunarInfoProps) {
                       onFocus={() => setHoveredPhase(item)}
                       onBlur={() => setHoveredPhase((current) => (current?.name === item.name ? null : current))}
                       onClick={() => onMoment(item.time)}
-                      className={`grid h-7 place-items-center rounded-md transition-colors disabled:cursor-default disabled:opacity-35 ${
+                      className={`grid h-7 place-items-center pocket:h-11 rounded-md transition-colors disabled:cursor-default disabled:opacity-35 ${
                         active
                           ? 'bg-elevated ring-1 ring-accent'
                           : 'opacity-70 hover:bg-elevated/70 hover:opacity-100'
@@ -268,7 +270,7 @@ export function LunarInfo(props: LunarInfoProps) {
               <button
                 type="button"
                 onClick={onCycle}
-                className="mt-2 -mx-2 flex h-8 w-[calc(100%+1rem)] items-center justify-between rounded-lg px-2 text-xs font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight"
+                className="mt-2 -mx-2 flex h-8 w-[calc(100%+1rem)] pocket:h-11 items-center justify-between rounded-lg px-2 text-xs font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight"
               >
                 <span>Explore lunar cycle</span>
                 <Icon path={ICONS.next} />
@@ -287,7 +289,7 @@ export function LunarInfo(props: LunarInfoProps) {
                         type="button"
                         disabled={!enabled}
                         onClick={() => onMoment(item.time)}
-                        className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-xs transition-colors hover:bg-elevated hover:text-highlight disabled:cursor-default disabled:opacity-40"
+                        className="flex h-8 w-full pocket:h-11 items-center gap-2 rounded-lg px-2 text-xs transition-colors hover:bg-elevated hover:text-highlight disabled:cursor-default disabled:opacity-40"
                       >
                         <EventMark kind={item.kind} className="size-3 shrink-0 text-primary" />
                         <span className="font-medium text-primary">{item.label}</span>
@@ -308,7 +310,7 @@ export function LunarInfo(props: LunarInfoProps) {
             <button
               type="button"
               onClick={onCycle}
-              className="flex h-8 w-full items-center justify-between rounded-lg px-2 text-xs font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight"
+              className="flex h-8 w-full pocket:h-11 items-center justify-between rounded-lg px-2 text-xs font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight"
             >
               <span>Explore lunar cycle</span>
               <Icon path={ICONS.next} />
@@ -352,7 +354,7 @@ function Sky({ place, date, moment, onChoosePlace }: SkyProps) {
             aria-expanded={open}
             aria-controls={id}
             onClick={() => setOpen((was) => !was)}
-            className="group flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-left text-xs font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight"
+            className="group flex h-9 min-w-0 flex-1 pocket:h-11 items-center gap-2 rounded-lg px-2 text-left text-xs font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight"
           >
             <span className="shrink-0 text-secondary transition-transform duration-200 group-hover:text-highlight group-aria-expanded:rotate-90 motion-reduce:transition-none">
               <Icon path={ICONS.next} />

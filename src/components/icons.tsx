@@ -127,3 +127,14 @@ export function LearnIcon(props: IconProps) {
     </IconFrame>
   )
 }
+
+/** What else there is: a star between two moons. */
+export function MoreIcon(props: IconProps) {
+  return (
+    <IconFrame {...props}>
+      <circle cx="4.5" cy="12" r="1.7" className="fill-current stroke-none" />
+      <path d={star(12, 12, 4.4)} className={`${SOLID} icon-hover:rotate-90`} />
+      <circle cx="19.5" cy="12" r="1.7" className="fill-current stroke-none" />
+    </IconFrame>
+  )
+}

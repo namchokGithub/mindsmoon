@@ -86,7 +86,7 @@ export const SeasonRing = memo(function SeasonRing() {
       {SEASONS.map((name, i) => (
         <g key={name}>
           <path d={spokePath(i * 90, SCALE.outer, SCALE.outer + 9)} className="stroke-secondary" strokeWidth="1" />
-          <ArcText longitude={i * 90} radius={188} size={11} className="fill-primary font-display text-figure font-medium tracking-engraved compact:text-figure-md">
+          <ArcText longitude={i * 90} radius={188} size={11} className="fill-primary font-display text-figure font-medium tracking-engraved compact:text-figure-md tiny:text-figure-lg">
             {name}
           </ArcText>
         </g>
@@ -120,7 +120,7 @@ export const DegreeScale = memo(function DegreeScale() {
           dy="0.35em"
           className={
             degree % 30 === 0
-              ? 'fill-primary text-figure-2xs font-medium compact:text-figure-sm'
+              ? 'fill-primary text-figure-2xs font-medium compact:text-figure-sm tiny:hidden'
               : 'fill-secondary text-figure-2xs compact:hidden'
           }
         >
@@ -174,7 +174,7 @@ export const ConstellationRing = memo(function ConstellationRing({ year, onTarge
                 transform={`${translate(point(middle, radius))} rotate(${textTurn(middle) + 90})`}
                 textAnchor="middle"
                 dy="0.35em"
-                className="text-figure-sm"
+                className="text-figure-sm tiny:hidden"
               >
                 {short}
               </text>
@@ -183,7 +183,7 @@ export const ConstellationRing = memo(function ConstellationRing({ year, onTarge
                 <ArcText longitude={middle} radius={radius} size={10} className="text-figure-sm compact:hidden">
                   {to - from < SHORT_DEGREES ? short : name}
                 </ArcText>
-                <ArcText longitude={middle} radius={radius} size={13} className="hidden text-figure-md compact:inline">
+                <ArcText longitude={middle} radius={radius} size={13} className="hidden text-figure-md compact:inline tiny:text-figure-lg">
                   {short}
                 </ArcText>
               </>

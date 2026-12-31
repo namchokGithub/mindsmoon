@@ -13,6 +13,7 @@ import {
 } from '../astronomy/zodiac'
 import { formatAngle } from '../format'
 import type { ChosenSign } from '../modes'
+import { IconButton, ICONS } from './controls'
 import { InstrumentFrame, InstrumentTooltip } from './Instrument'
 import { HALF, point, ringPath } from './instrument-geometry'
 import { MoonShape } from './MoonIcon'
@@ -57,8 +58,8 @@ export default function ZodiacStage(props: ZodiacStageProps) {
   const active = chosen ?? moonSign
 
   return (
-    <div className="relative grid place-items-center pt-10 [grid-area:stage]">
-      <div className="@container-size grid size-full place-items-center">
+    <div className="relative flex flex-col items-center pt-10 pocket:pt-11 [grid-area:stage]">
+      <div className="@container-size grid w-full flex-1 place-items-center">
         <m.div
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -100,6 +101,38 @@ export default function ZodiacStage(props: ZodiacStageProps) {
           )}
         </m.div>
       </div>
+      <PhoneControls sign={signs ? active : null} moonSign={moonSign} constellation={moon.constellation} onChoose={onChoose} />
+    </div>
+  )
+}
+
+interface PhoneControlsProps {
+  /** Null while the signs are off. */
+  sign: SignName | null
+  moonSign: SignName
+  constellation: string
+  onChoose: (sign: SignName) => void
+}
+
+/** On a phone the signs of the ring are small for a finger. This keeps the wheel as large as the other drawings, too. */
+function PhoneControls({ sign, moonSign, constellation, onChoose }: PhoneControlsProps) {
+  const turn = (by: number) => {
+    const { length } = TROPICAL_SIGNS
+    onChoose(TROPICAL_SIGNS[(TROPICAL_SIGNS.indexOf(sign!) + by + length) % length]!)
+  }
+  return (
+    <div className="hidden h-16 flex-col items-center text-xs text-secondary pocket:flex">
+      <p className="h-5 leading-5">{sign ? 'Sun and Moon not to scale' : `The Moon is in front of ${constellation}`}</p>
+      {sign && (
+        <div className="flex items-center rounded-full bg-background/85">
+          <IconButton label="Previous sign" icon={ICONS.previous} onClick={() => turn(-1)} />
+          <p aria-live="polite" className="w-40 text-center text-sm font-medium text-highlight">
+            {sign}
+            {sign === moonSign && <span className="font-normal text-secondary">, with the Moon</span>}
+          </p>
+          <IconButton label="Next sign" icon={ICONS.next} onClick={() => turn(1)} />
+        </div>
+      )}
     </div>
   )
 }
@@ -197,7 +230,7 @@ function Centre({ moon, sign }: { moon: ZodiacPositions['moon']; sign: SignName 
           behind the Moon
         </text>
       )}
-      <text y={sign ? 26 : 28} className="fill-primary text-figure compact:text-figure-md">
+      <text y={sign ? 26 : 28} className="fill-primary text-figure compact:text-figure-md tiny:hidden">
         {sign && !range && <tspan className="compact:hidden">Moon at </tspan>}
         {range ?? formatAngle(sign ? place.degrees : moon.longitude)}
       </text>

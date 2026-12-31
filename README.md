@@ -74,6 +74,10 @@ Every mode shows the same moment. The calendars, playback and the timeline of th
 
 The Learn panel explains the Moon in five topics, each with an animated drawing, its sources and a way into the matching mode. Zodiac mode and the Astrology part of that panel also describe what astrology says about the signs. This is traditional belief, not science, and is labelled so. One switch turns off the signs and everything about astrology.
 
+## On a phone
+
+The page is as tall as the window, and only the information scrolls. The controls of time stay in a dock at the bottom, or beside the Moon when the phone lies on its side. Pull its handle up, or tap it, for the calendar. Music, Events and Share stay in the header, and the menu next to them holds the other tools. Panels rise from the bottom. Drag one by its header to make it taller or to close it.
+
 ## Loading
 
 When the finished 3D Moon is ready within 2 seconds, it simply appears. On a slower connection it comes in steps, and the page works from the first one.
@@ -137,7 +141,7 @@ The app rounds distance to 100 km for this reason.
 | `src/astronomy/`                        | Civil dates and lunar calculations. No React and no rendering.      |
 | `src/viewer/`                           | The WebGL Moon: view geometry, shader and camera. Loaded on demand. |
 | `src/orbit/`                            | The 3D scene of the Sun, Earth and Moon. Loaded on demand.          |
-| `src/surface/`                          | Lunar landforms and landing sites                                   |
+| `src/surface/`                          | Lunar landforms, landing sites and the places of their labels       |
 | `src/thai/`                             | The Thai lunar calendar                                             |
 | `src/components/`                       | Calendars, controls, panels and star background                     |
 | `src/moon-disc.ts`, `src/share-card.ts` | The Moon and the shared picture in Canvas 2D, without WebGL         |

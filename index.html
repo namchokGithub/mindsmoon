@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#080a10" />
     <meta name="color-scheme" content="dark" />
     <meta name="description" content="Explore the Moon and its phases for any day from 1998 to 2100, with a 3D Moon lit as it was or will be." />
@@ -14,9 +14,9 @@
   <body>
     <!-- The page before its script: the same layout, with the Moon still dark. React replaces it. -->
     <div id="root">
-      <main id="shell" class="app-grid min-h-dvh content-start gap-x-8 max-lg:min-h-[200dvh] lg:content-stretch px-4 pb-4 max-lg:gap-y-6 sm:px-6 lg:px-8 lg:pb-2 lg:data-[view=year]:invisible">
-        <div class="flex h-14 items-center type-title [grid-area:header]">MindsMoon</div>
-        <div class="flex flex-col items-center pt-10 [grid-area:stage]">
+      <main id="shell" class="app-grid min-h-dvh content-start gap-x-8 max-lg:min-h-[200dvh] pocket:min-h-0 lg:content-stretch px-4 pb-4 max-lg:gap-y-6 sm:px-6 lg:px-8 lg:pb-2 pocket:gap-x-4 pocket:gap-y-0 pocket:p-(--margins) lg:data-[view=year]:invisible">
+        <div class="flex h-14 items-center type-title pocket:h-11 [grid-area:header]">MindsMoon</div>
+        <div class="flex flex-col items-center pt-10 pocket:pt-11 [grid-area:stage]">
           <div class="@container-size grid w-full flex-1 place-items-center">
             <div class="relative aspect-square w-[92cqmin] appear-late rounded-full bg-surface">
               <div class="absolute -inset-[4%] rounded-full border border-border">
@@ -26,7 +26,7 @@
               </div>
             </div>
           </div>
-          <div class="h-9 lg:h-15"></div>
+          <div class="h-9 lg:h-15 pocket:h-16"></div>
         </div>
         <div class="[grid-area:timeline] lg:mt-4 lg:h-11"></div>
       </main>
@@ -39,7 +39,7 @@
         <!-- As tall as the years, the button and the credits. -->
         <div class="welcome-actions">
           <div class="h-7"></div>
-          <div class="h-12 max-wide:h-23"></div>
+          <div class="h-12 max-wide:h-23 pocket:max-wide:h-25"></div>
         </div>
         <div class="welcome-credits h-9"></div>
       </section>

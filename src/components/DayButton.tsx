@@ -44,15 +44,15 @@ export const DayButton = memo(function DayButton({ phase, events = [], thai, sel
       style={variant === 'year' ? chartCell(date.month, date.day) : undefined}
       className={
         variant === 'month'
-          ? `flex flex-col items-center rounded-lg max-lg:after:hidden tooltip-end transition-colors ${thai ? 'gap-0.5 py-1' : 'gap-1 py-1.5'} ${ring}`
-          : `grid place-items-center rounded-md max-md:after:hidden ${date.day > 15 ? 'tooltip-end' : 'tooltip'} transition-colors ${ring} ${today && !selected ? 'ring-1 ring-primary' : ''}`
+          ? `flex flex-col items-center rounded-lg max-lg:after:hidden tooltip-end transition-colors ${thai ? 'gap-0.5 py-1' : 'gap-1 py-1.5 pocket:gap-0.5 pocket:py-1'} ${ring}`
+          : `grid place-items-center rounded-md max-md:after:hidden pocket:after:hidden ${date.day > 15 ? 'tooltip-end' : 'tooltip'} transition-colors ${ring} ${today && !selected ? 'ring-1 ring-primary' : ''}`
       }
     >
       <MoonIcon
         illumination={illumination}
         waxing={waxing}
         textured={variant === 'month'}
-        className={variant === 'year' ? 'size-4' : thai ? 'size-6' : 'size-8'}
+        className={variant === 'year' ? 'size-4' : thai ? 'size-6' : 'size-8 pocket:size-6'}
       />
       {events.length > 0 && (
         <EventMark

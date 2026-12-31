@@ -50,6 +50,7 @@ export function UnifiedDatePicker({
   const id = useId()
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+  const popover = useRef<HTMLDivElement>(null)
   const yearList = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<PickerView>('days')
@@ -82,6 +83,11 @@ export function UnifiedDatePicker({
       box.scrollTop = selected.offsetTop - (box.clientHeight - selected.offsetHeight) / 2
     }
   }, [open, view])
+
+  // In a low sheet of a phone the calendar would open below its edge.
+  useEffect(() => {
+    if (open) popover.current!.scrollIntoView({ block: 'nearest' })
+  }, [open])
 
   const close = (refocus = false) => {
     setOpen(false)
@@ -194,7 +200,7 @@ export function UnifiedDatePicker({
           setOpen((was) => !was)
           setView('days')
         }}
-        className={`flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-lg border px-2.5 text-sm font-medium transition-colors max-[22.5rem]:px-1.5 max-[22.5rem]:text-xs ${
+        className={`flex h-9 w-full min-w-0 items-center pocket:h-11 justify-between gap-2 rounded-lg border px-2.5 text-sm font-medium transition-colors max-[22.5rem]:px-1.5 max-[22.5rem]:text-xs ${
           open
             ? 'border-accent bg-elevated text-highlight'
             : 'border-border/80 bg-elevated/40 text-highlight hover:border-border hover:bg-elevated'
@@ -215,6 +221,7 @@ export function UnifiedDatePicker({
 
       {open && (
         <m.div
+          ref={popover}
           id={id}
           role="dialog"
           aria-label={label}
@@ -222,8 +229,8 @@ export function UnifiedDatePicker({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.15 }}
           onKeyDown={handlePopoverKeyDown}
-          className={`absolute top-11 z-30 w-[min(17.5rem,calc(100vw-2.5rem))] rounded-xl border border-border bg-surface p-3 shadow-lg shadow-background/60 ${
-            align === 'end' ? 'right-0' : 'left-0'
+          className={`absolute top-11 z-30 w-[min(17.5rem,calc(100vw-2.5rem))] rounded-xl border border-border bg-surface p-3 shadow-lg shadow-background/60 pocket:top-12 pocket:w-[min(21rem,calc(100vw-1rem))] pocket:p-1 ${
+            align === 'end' ? 'right-0 pocket:-right-3' : 'left-0 pocket:-left-3'
           }`}
         >
           <div className="mb-2.5 flex items-center justify-between gap-1">
@@ -232,7 +239,7 @@ export function UnifiedDatePicker({
               aria-label="Previous month"
               disabled={view !== 'days' || !canPrevMonth}
               onClick={() => stepMonth(-1)}
-              className="grid size-8 shrink-0 place-items-center rounded-lg text-primary transition-colors hover:bg-elevated hover:text-highlight disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
+              className="grid size-8 shrink-0 place-items-center rounded-lg pocket:size-11 text-primary transition-colors hover:bg-elevated hover:text-highlight disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
             >
               <Icon path={ICONS.previous} />
             </button>
@@ -241,7 +248,7 @@ export function UnifiedDatePicker({
                 type="button"
                 aria-pressed={view === 'months'}
                 onClick={() => setView((v) => (v === 'months' ? 'days' : 'months'))}
-                className={`h-8 rounded-lg px-2 text-sm font-medium transition-colors ${
+                className={`h-8 rounded-lg px-2 text-sm pocket:h-11 pocket:min-w-11 font-medium transition-colors ${
                   view === 'months'
                     ? 'bg-elevated text-highlight ring-1 ring-accent'
                     : 'text-highlight hover:bg-elevated'
@@ -253,7 +260,7 @@ export function UnifiedDatePicker({
                 type="button"
                 aria-pressed={view === 'years'}
                 onClick={() => setView((v) => (v === 'years' ? 'days' : 'years'))}
-                className={`h-8 rounded-lg px-2 text-sm font-medium transition-colors ${
+                className={`h-8 rounded-lg px-2 text-sm pocket:h-11 pocket:min-w-11 font-medium transition-colors ${
                   view === 'years'
                     ? 'bg-elevated text-highlight ring-1 ring-accent'
                     : 'text-highlight hover:bg-elevated'
@@ -267,7 +274,7 @@ export function UnifiedDatePicker({
               aria-label="Next month"
               disabled={view !== 'days' || !canNextMonth}
               onClick={() => stepMonth(1)}
-              className="grid size-8 shrink-0 place-items-center rounded-lg text-primary transition-colors hover:bg-elevated hover:text-highlight disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
+              className="grid size-8 shrink-0 place-items-center rounded-lg pocket:size-11 text-primary transition-colors hover:bg-elevated hover:text-highlight disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
             >
               <Icon path={ICONS.next} />
             </button>
@@ -282,7 +289,7 @@ export function UnifiedDatePicker({
                   </span>
                 ))}
               </div>
-              <div className="grid grid-cols-7 grid-rows-6 gap-0.5">
+              <div className="grid grid-cols-7 grid-rows-6 gap-0.5 pocket:gap-0">
                 {Array.from({ length: leadingBlanks }, (_, i) => (
                   <span key={`blank-${i}`} aria-hidden="true" />
                 ))}
@@ -301,7 +308,7 @@ export function UnifiedDatePicker({
                         close(true)
                       }}
                       onKeyDown={(event) => handleDayKeyDown(event, day)}
-                      className={`grid h-8 place-items-center rounded-lg text-xs transition-colors ${
+                      className={`grid h-8 place-items-center rounded-lg text-xs pocket:h-11 pocket:text-sm transition-colors ${
                         isSelected
                           ? 'bg-accent font-medium text-highlight'
                           : 'text-primary hover:bg-elevated hover:text-highlight'
@@ -333,7 +340,7 @@ export function UnifiedDatePicker({
                       setView('days')
                     }}
                     onKeyDown={(event) => handleMonthKeyDown(event, index)}
-                    className={`grid h-9 place-items-center rounded-lg text-sm font-medium transition-colors ${
+                    className={`grid h-9 place-items-center rounded-lg text-sm pocket:h-11 font-medium transition-colors ${
                       isSelected
                         ? 'bg-accent text-highlight'
                         : 'text-primary hover:bg-elevated hover:text-highlight'
@@ -367,7 +374,7 @@ export function UnifiedDatePicker({
                       setView('days')
                     }}
                     onKeyDown={(event) => handleYearKeyDown(event, year)}
-                    className={`grid h-8 place-items-center rounded-lg text-xs font-medium transition-colors ${
+                    className={`grid h-8 place-items-center rounded-lg text-xs pocket:h-11 pocket:text-sm font-medium transition-colors ${
                       isSelected
                         ? 'bg-accent text-highlight'
                         : 'text-primary hover:bg-elevated hover:text-highlight'

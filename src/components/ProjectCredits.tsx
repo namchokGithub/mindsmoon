@@ -118,9 +118,21 @@ const DETAIL_LINKS: readonly { label: string; href: string; ariaLabel: string }[
   { label: 'License', href: PROJECT_LINKS.license, ariaLabel: 'MindsMoon MIT License on GitHub' },
 ]
 
-export function ProjectCredits() {
+/** Folded, everything is under one heading, so that it stays out of the way of the reading. */
+export function ProjectCredits({ folded }: { folded: boolean }) {
+  if (!folded) return <Credits className="mt-8 border-t border-border pt-6" />
   return (
-    <section aria-label="Project credits" className="mt-8 space-y-5 border-t border-border pt-6">
+    <div className="mt-6 border-y border-border">
+      <CollapsibleSection large title="Project Credits">
+        <Credits className="pt-2 pb-5" />
+      </CollapsibleSection>
+    </div>
+  )
+}
+
+function Credits({ className }: { className: string }) {
+  return (
+    <section aria-label="Project credits" className={`space-y-5 ${className}`}>
       {/* About the Project */}
       <div>
         <h3 className="type-overline">About the project</h3>
@@ -144,7 +156,7 @@ export function ProjectCredits() {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="MindsMoon on GitHub"
-            className="tooltip inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 bg-elevated/40 px-3 text-xs font-medium text-primary transition-colors hover:border-border hover:bg-elevated hover:text-highlight"
+            className="tooltip inline-flex h-8 items-center pocket:h-11 gap-1.5 rounded-full border border-border/70 bg-elevated/40 px-3 text-xs font-medium text-primary transition-colors hover:border-border hover:bg-elevated hover:text-highlight"
           >
             <GitHubIcon className="size-3.5 shrink-0" />
             <span>GitHub</span>
@@ -156,7 +168,7 @@ export function ProjectCredits() {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Namchok Singhachai on LinkedIn"
-            className="tooltip inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 bg-elevated/40 px-3 text-xs font-medium text-primary transition-colors hover:border-border hover:bg-elevated hover:text-highlight"
+            className="tooltip inline-flex h-8 items-center pocket:h-11 gap-1.5 rounded-full border border-border/70 bg-elevated/40 px-3 text-xs font-medium text-primary transition-colors hover:border-border hover:bg-elevated hover:text-highlight"
           >
             <LinkedInIcon className="size-3.5 shrink-0" />
             <span>LinkedIn</span>
@@ -191,7 +203,7 @@ export function ProjectCredits() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={ariaLabel}
-              className="inline-flex min-h-8 items-center gap-1 text-xs font-medium text-primary underline decoration-border underline-offset-4 transition-colors hover:text-highlight hover:decoration-highlight"
+              className="inline-flex min-h-8 items-center pocket:min-h-11 gap-1 text-xs font-medium text-primary underline decoration-border underline-offset-4 transition-colors hover:text-highlight hover:decoration-highlight"
             >
               <span>{label}</span>
               <ExternalLinkIcon className="size-3 shrink-0 text-secondary" />
@@ -229,7 +241,15 @@ export function ProjectCredits() {
   )
 }
 
-function CollapsibleSection({ title, count, children }: { title: string; count: number; children: ReactNode }) {
+interface CollapsibleSectionProps {
+  title: string
+  /** How many entries are inside. */
+  count?: number
+  large?: boolean
+  children: ReactNode
+}
+
+function CollapsibleSection({ title, count, large, children }: CollapsibleSectionProps) {
   const id = useId()
   const [open, setOpen] = useState(false)
   return (
@@ -240,11 +260,11 @@ function CollapsibleSection({ title, count, children }: { title: string; count: 
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen((was) => !was)}
-          className="group flex min-h-11 w-full items-center justify-between gap-2 text-left text-xs font-medium text-primary transition-colors hover:text-highlight focus-visible:-outline-offset-2"
+          className={`group flex w-full items-center justify-between gap-2 text-left ${large ? 'min-h-12 type-heading' : 'min-h-11 text-xs font-medium'} text-primary transition-colors hover:text-highlight focus-visible:-outline-offset-2`}
         >
           <span className="flex items-center gap-2">
             <span>{title}</span>
-            <span className="text-2xs tabular-nums text-secondary">{count}</span>
+            {count !== undefined && <span className="text-2xs tabular-nums text-secondary">{count}</span>}
           </span>
           <span className="shrink-0 text-secondary transition-transform duration-200 group-hover:text-highlight group-aria-expanded:rotate-90 motion-reduce:transition-none">
             <Icon path={ICONS.next} />
@@ -272,7 +292,7 @@ function AttributionList({ items }: { items: readonly AttributionItem[] }) {
             href={item.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-medium text-highlight underline decoration-border underline-offset-4 transition-colors hover:decoration-highlight"
+            className="inline-flex items-center gap-1 font-medium pocket:min-h-11 text-highlight underline decoration-border underline-offset-4 transition-colors hover:decoration-highlight"
           >
             <span>{item.name}</span>
             <ExternalLinkIcon className="size-3 shrink-0 text-secondary" />

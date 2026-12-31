@@ -120,13 +120,13 @@ export function Picker<T extends string | number>({ label, value, options, colum
         }}
         onBlur={() => setActive(null)}
         onKeyDown={onKeyDown}
-        className={`flex h-9 min-w-16 items-center justify-between gap-1 rounded-lg px-1.5 font-medium transition-colors hover:bg-elevated sm:px-2 ${open ? 'bg-elevated' : ''}`}
+        className={`flex h-9 min-w-16 items-center justify-between gap-1 rounded-lg px-1.5 font-medium transition-colors hover:bg-elevated sm:px-2 pocket:h-11 pocket:min-w-11 pocket:px-1.5 pocket:text-sm @max-[19.5rem]:gap-0.5 @max-[19.5rem]:px-1 pocket:justify-center ${open ? 'bg-elevated' : ''}`}
       >
         {options[selectedIndex]!.shortText ?? options[selectedIndex]!.text}
         <svg
           viewBox="0 0 16 16"
           aria-hidden="true"
-          className={`size-3 fill-none stroke-secondary transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`size-3 fill-none stroke-secondary transition-transform @max-[18rem]:hidden ${open ? 'rotate-180' : ''}`}
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -147,7 +147,7 @@ export function Picker<T extends string | number>({ label, value, options, colum
           onMouseDown={(event) => event.preventDefault()}
           style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
           className={`absolute left-0 z-20 grid max-h-64 w-full max-w-80 min-w-32 gap-1 overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-2 ${
-            up ? 'bottom-10' : 'top-10 scroll-mb-28'
+            up ? 'bottom-10 pocket:bottom-12' : 'top-10 scroll-mb-28 pocket:top-12 pocket:scroll-mb-4'
           }`}
         >
           {options.map((option, index) => (
@@ -158,7 +158,7 @@ export function Picker<T extends string | number>({ label, value, options, colum
               aria-selected={index === selectedIndex}
               onClick={() => choose(index)}
               onPointerMove={() => index !== active && setActive(index)}
-              className={`grid h-9 cursor-pointer place-items-center rounded-lg text-sm ${
+              className={`grid h-9 cursor-pointer place-items-center rounded-lg text-sm pocket:h-11 ${
                 index === active ? 'bg-elevated text-highlight' : 'text-primary'
               } ${index === selectedIndex ? 'ring-2 ring-accent ring-inset' : ''}`}
             >

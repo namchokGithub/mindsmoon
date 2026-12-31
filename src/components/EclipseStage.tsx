@@ -14,7 +14,7 @@ import { getMoonOrientation } from '../astronomy/moon'
 import { describeEclipse, formatInstantDate, formatInstantTime } from '../format'
 import { drawDisc, loadSurface } from '../moon-disc'
 import { toViewFrame } from '../viewer/view-frame'
-import { IconButton, ICONS, TextButton } from './controls'
+import { IconButton, ICONS } from './controls'
 import { CONTACTS } from './eclipse-contacts'
 import {
   ContactPoints,
@@ -55,7 +55,7 @@ export default function EclipseStage({ moment, glideSeconds, onMoment }: Eclipse
   const seek = useCallback((contact: Date) => onMoment(contact), [onMoment])
 
   return (
-    <div className="relative flex flex-col items-center pt-10 [grid-area:stage]">
+    <div className="relative flex flex-col items-center pt-10 pocket:pt-11 [grid-area:stage]">
       <div className="@container-size grid w-full flex-1 place-items-center">
         <m.div
           initial={{ opacity: 0, scale: 0.96 }}
@@ -87,21 +87,24 @@ export default function EclipseStage({ moment, glideSeconds, onMoment }: Eclipse
           )}
         </m.div>
       </div>
-      <div className="z-1 flex h-9 items-center text-sm text-primary">
+      <div className="z-1 flex h-9 items-center text-sm text-primary pocket:h-5 pocket:items-end pocket:text-xs">
         {during ? (
           <p>
             <span className="font-medium text-highlight">{stage} stage</span>, {formatInstantTime(time)}
             {stage === 'Total' && <span className="text-secondary">. Red is approximate</span>}
           </p>
         ) : (
-          <TextButton
+          <button
+            type="button"
             onClick={() => {
               focusTrack.current = true
               onMoment(shown.peak)
             }}
+            // On a phone the row is low, so the button reaches up over the edge of the drawing.
+            className="relative h-9 rounded-full px-3 text-sm font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight pocket:h-5 pocket:text-xs pocket:before:absolute pocket:before:inset-x-0 pocket:before:-top-6 pocket:before:bottom-0"
           >
             Go to {formatInstantDate(shown.peak)}
-          </TextButton>
+          </button>
         )}
       </div>
       <div className="flex w-full max-w-xl items-center rounded-full bg-background/85">
@@ -111,7 +114,7 @@ export default function EclipseStage({ moment, glideSeconds, onMoment }: Eclipse
           data-keeps-space=""
           aria-label={playing ? 'Pause the eclipse' : 'Play the eclipse'}
           onClick={togglePlaying}
-          className="tooltip grid size-9 shrink-0 place-items-center rounded-full text-primary transition-colors hover:bg-elevated hover:text-highlight"
+          className="tooltip grid size-9 shrink-0 place-items-center rounded-full text-primary pocket:size-11 transition-colors hover:bg-elevated hover:text-highlight"
         >
           <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-current" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d={playing ? ICONS.pause : ICONS.play} />

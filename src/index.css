@@ -4,8 +4,16 @@
 @custom-variant wide (@media (min-aspect-ratio: 1/1));
 @custom-variant max-wide (@media not all and (min-aspect-ratio: 1/1));
 
+/*
+  A phone, held either way. The page is then as tall as the window and never scrolls, and only its parts
+  do. The same window as in use-pocket.ts.
+*/
+@custom-variant pocket (@media (width < 48rem) or ((height < 30rem) and (width < 64rem)));
+
 /* A drawing in a small stage. It then shows less, and larger. */
 @custom-variant compact (@container (max-width: 30rem) or (max-height: 30rem));
+/* On a phone, where only the most important labels have room. */
+@custom-variant tiny (@container (max-width: 18rem) or (max-height: 18rem));
 
 /*
   A part of an icon while the button or link around it is pointed at, or reached with the keyboard, and
@@ -148,6 +156,12 @@
 }
 
 @layer base {
+  html {
+    @variant pocket {
+      overscroll-behavior: none;
+    }
+  }
+
   body {
     @apply bg-background font-sans text-highlight tabular-nums antialiased;
   }
@@ -203,8 +217,13 @@
   @apply text-2xs font-medium text-secondary;
 }
 
-/* The page: a stage for the Moon with panels around it. Phones stack, desktops surround. */
+/*
+  The page: a stage for the Moon with panels around it. Desktops surround. A phone has the stage, the
+  information that scrolls, and the dock at the bottom, or beside the stage when it lies on its side.
+*/
 @utility app-grid {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
   display: grid;
   grid-template: 'header' auto 'stage' 46svh 'info' auto 'calendar' auto 'timeline' auto / minmax(0, 1fr);
 
@@ -239,6 +258,38 @@
         'timeline timeline timeline' auto / 17rem minmax(0, 1fr) 17rem;
     }
   }
+
+  @variant pocket {
+    --head: 2.75rem;
+    /* The closed dock: its handle and two rows of controls. Opened, it grows upward over the rest. */
+    --dock: 7.5rem;
+    --room: calc(100dvh - var(--safe-top) - var(--safe-bottom) - var(--head) - var(--dock));
+    /* As much as leaves the date and the phase in sight, and no more than a drawing as wide as the window needs. */
+    --stage: min(var(--room) * 0.7, var(--room) - 7.5rem, 100vw + 6rem);
+    height: 100dvh;
+    min-height: 0;
+    overflow: clip;
+    --margins: var(--safe-top) max(1rem, env(safe-area-inset-right, 0px)) 0 max(1rem, env(safe-area-inset-left, 0px));
+
+    &,
+    &[data-view='year'] {
+      grid-template:
+        'header' var(--head)
+        'stage' var(--stage)
+        'info' minmax(0, 1fr)
+        'timeline' calc(var(--dock) + var(--safe-bottom)) / minmax(0, 1fr);
+    }
+
+    @media (orientation: landscape) {
+      &,
+      &[data-view='year'] {
+        grid-template:
+          'header header' var(--head)
+          'stage info' minmax(0, 1fr)
+          'stage timeline' calc(var(--dock) + var(--safe-bottom)) / minmax(0, 1fr) minmax(0, 1fr);
+      }
+    }
+  }
 }
 
 /*
@@ -247,8 +298,9 @@
 */
 @utility moon-sky {
   --below: calc(100lvh - 46svh - 3.5rem);
+  --beside: 0px;
   height: 100lvh;
-  clip-path: inset(0 0 var(--below));
+  clip-path: inset(0 var(--beside) var(--below) 0);
   /* Waits for the Moon to land, which would otherwise show a cut edge on its way. */
   transition: clip-path 0s 2.4s;
 
@@ -262,8 +314,18 @@
     --below: 0px;
   }
 
+  @variant pocket {
+    --below: calc(100lvh - var(--safe-top) - var(--head) - var(--stage));
+
+    @media (orientation: landscape) {
+      --below: 0px;
+      --beside: 50%;
+    }
+  }
+
   :where([data-welcome]) & {
     --below: 0px;
+    --beside: 0px;
     transition: none;
   }
 
@@ -306,6 +368,11 @@
   align-items: center;
   text-align: center;
   @apply px-5 pb-2 sm:px-8 lg:px-12;
+
+  @variant pocket {
+    padding: env(safe-area-inset-top, 0px) max(1.25rem, env(safe-area-inset-right, 0px))
+      max(0.5rem, env(safe-area-inset-bottom, 0px)) max(1.25rem, env(safe-area-inset-left, 0px));
+  }
 
   /* Dims the Moon under the text at the bottom of a tall window. */
   &::after {
@@ -390,6 +457,15 @@
       grid-column: calc(var(--day) + 1);
     }
   }
+
+  @variant pocket {
+    grid-template: 1.25rem repeat(31, 1.75rem) / 1.5rem repeat(12, minmax(0, 1fr));
+
+    & > * {
+      grid-row: calc(var(--day) + 1);
+      grid-column: calc(var(--month) + 1);
+    }
+  }
 }
 
 /* Shows an element's accessible name on hover and keyboard focus, without extra DOM nodes. */
@@ -424,55 +500,115 @@
   @apply rounded-md bg-elevated px-2 py-1 text-xs font-normal whitespace-nowrap text-highlight;
 }
 
-/* A dialog at the right edge, or the bottom of a phone. The backdrop is light, to keep the Moon in view. */
+/* Room at the end of a panel that scrolls, clear of the home indicator of a phone. */
+@utility pb-safe {
+  padding-bottom: 1.25rem;
+
+  @variant pocket {
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/*
+  A dialog at the right edge, or the bottom of an upright phone. The backdrop is light, to keep the Moon
+  in view. Sheet.tsx sets --sheet, its height at the bottom, and --pull, how far a finger has it down.
+*/
 @utility sheet {
   position: fixed;
   margin: 0;
   padding: 0;
   overflow: hidden;
-  inset: auto 0 0;
-  width: 100%;
+  inset: 0 0 0 auto;
+  width: 25rem;
   max-width: 100%;
-  height: 72svh;
+  height: 100dvh;
   max-height: none;
   transition: translate 0.25s ease-out;
-  @apply rounded-t-2xl border-t border-border bg-surface text-highlight;
+  @apply border-l border-border bg-surface text-highlight;
 
   & > * {
     height: 100%;
   }
 
-  &::backdrop {
-    background: rgb(0 0 0 / 0.25);
-  }
+  &[data-wide] {
+    width: min(36rem, 100vw);
 
-  @starting-style {
-    translate: 0 2rem;
-  }
-
-  @variant sm {
-    inset: 0 0 0 auto;
-    width: 25rem;
-    height: 100dvh;
-    @apply rounded-t-none border-t-0 border-l;
-
-    &[data-wide] {
-      width: min(36rem, 100vw);
-    }
-
-    @starting-style {
-      translate: 2rem 0;
-    }
-  }
-
-  @variant md {
-    &[data-wide] {
+    @variant md {
       width: min(40rem, 100vw);
     }
   }
 
+  &::backdrop {
+    background: rgb(0 0 0 / 0.25);
+    transition: opacity 0.25s;
+  }
+
+  @starting-style {
+    translate: 2rem 0;
+  }
+
+  @variant pocket {
+    box-sizing: border-box;
+    overscroll-behavior: contain;
+    padding-right: env(safe-area-inset-right, 0px);
+
+    &[data-full] {
+      width: 100%;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+      @apply border-0;
+    }
+
+    @media (orientation: portrait) {
+      translate: 0 var(--pull, 0px);
+      transition:
+        translate 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+        height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+      &,
+      &[data-wide] {
+        width: 100%;
+      }
+
+      &:not([data-full]) {
+        inset: auto 0 0;
+        height: var(--sheet, 72dvh);
+        @apply rounded-t-2xl border-t border-l-0;
+      }
+
+      &[data-dragging] {
+        transition: none;
+      }
+
+      &[data-leaving] {
+        translate: 0 100%;
+
+        &::backdrop {
+          opacity: 0;
+        }
+      }
+
+      @starting-style {
+        translate: 0 100%;
+      }
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    transition: none;
+    &,
+    &[data-dragging] {
+      transition: none;
+    }
+  }
+}
+
+/* Nothing behind an open panel of a phone needs to move. */
+:root:has(dialog[open]) {
+  @variant pocket {
+    overflow: hidden;
+
+    .twinkle {
+      animation-play-state: paused;
+    }
   }
 }
 

@@ -1,6 +1,7 @@
-import { useEffect, useImperativeHandle, useMemo, useRef, type Ref, type RefObject } from 'react'
+import { useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, type Ref, type RefObject } from 'react'
 import type { SurfaceView } from '../modes'
 import { SURFACE_FEATURES, type SurfaceFeature } from '../surface/features'
+import { placeLabels, type LabelSide } from '../surface/label-layout'
 import type { Stage } from '../viewer/CameraRig'
 import type { Projection } from '../viewer/Moon'
 import { toSurfaceVector } from '../viewer/view-frame'
@@ -17,8 +18,12 @@ const ORDERED = [...SURFACE_FEATURES].sort((a, b) => weight(b) - weight(a))
 
 /** Hides markers just before they reach the edge of the disc, where they would pile up. */
 const LIMB = 0.08
-const LABEL_HEIGHT = 16
-const LABEL_OFFSET = 9
+/** A disc smaller than this has room for a label each so many pixels of its width. A larger one shows all that fit. */
+const ROOMY_DISC = 420
+const PIXELS_PER_LABEL = 36
+/** How near a tap has to come to a marker, and how far a finger may slip in it. */
+const TAP_REACH = 22
+const TAP_SLIP = 8
 
 interface SurfaceMarkersProps {
   ref: Ref<MarkerLayer>
@@ -45,42 +50,61 @@ export default function SurfaceMarkers({ ref, projection, view, stage, canvas, o
   }, [view.kinds, chosen])
   const points = useMemo(() => shown.map(toSurfaceVector), [shown])
   const widths = useRef<number[]>([])
+  const sides = useRef<(LabelSide | null)[]>([])
+  /** The room of the stage on the canvas. Labels stay out of the controls and panels around it. */
+  const room = useRef({ left: 0, right: 0, top: 0, bottom: 0 })
 
   const place = (project: Projection) => {
     const { clientWidth: width, clientHeight: height } = canvas
     const left = stage.centerX - stage.diameter / 2
     const top = stage.centerY - stage.diameter / 2
-    const taken: { start: number; end: number; y: number }[] = []
     const elements = layer.current!.children as HTMLCollectionOf<HTMLElement>
-    points.forEach((point, i) => {
-      const element = elements[i]!
+    const visible: { index: number; x: number; y: number }[] = []
+    points.forEach((point, index) => {
+      const element = elements[index]!
       const { x, y, facing } = project(point)
       const [px, py] = [x * width, y * height]
       const hidden = facing < LIMB || px < 0 || px > width || py < 0 || py > height
       element.style.visibility = hidden ? 'hidden' : ''
       if (hidden) return
       element.style.transform = `translate(${px - left}px, ${py - top}px)`
-      const labelWidth = widths.current[i] ?? 0
-      // A label that would leave the canvas goes to the left of its marker.
-      const flipped = px + LABEL_OFFSET + labelWidth > width
-      const start = flipped ? px - LABEL_OFFSET - labelWidth : px - LABEL_OFFSET
-      const end = start + labelWidth + 2 * LABEL_OFFSET
-      const free =
-        view.labels &&
-        taken.every((label) => Math.abs(label.y - py) >= LABEL_HEIGHT || start >= label.end || end <= label.start)
-      if (free) taken.push({ start, end, y: py })
-      element.toggleAttribute('data-flipped', flipped)
-      element.toggleAttribute('data-labelled', free || shown[i]!.name === chosen)
+      visible.push({ index, x: px, y: py })
+    })
+    const requests = visible.map(({ index, x, y }) => ({
+      x,
+      y,
+      width: widths.current[index] ?? 0,
+      side: sides.current[index] ?? null,
+    }))
+    const limit = stage.diameter < ROOMY_DISC ? Math.round(stage.diameter / PIXELS_PER_LABEL) : Infinity
+    // The chosen feature keeps its label even with all the others off.
+    const placed = placeLabels(requests, room.current, view.labels ? limit : chosen ? 1 : 0)
+    visible.forEach(({ index }, i) => {
+      const isChosen = shown[index]!.name === chosen
+      const side = placed[i] ?? null
+      const labelled = isChosen || (side !== null && view.labels)
+      sides.current[index] = side
+      elements[index]!.dataset.side = side ?? 'right'
+      elements[index]!.toggleAttribute('data-labelled', labelled)
     })
   }
   useImperativeHandle(ref, () => ({ place }))
 
   useEffect(() => {
+    const stageBox = layer.current!.parentElement!.parentElement!.getBoundingClientRect()
+    const { left, top } = canvas.getBoundingClientRect()
+    room.current = {
+      left: stageBox.left - left,
+      right: stageBox.right - left,
+      top: stageBox.top - top,
+      bottom: stageBox.bottom - top,
+    }
+    sides.current = []
     const elements = [...layer.current!.children] as HTMLElement[]
     widths.current = elements.map((element) => (element.lastElementChild as HTMLElement).offsetWidth)
     // Nothing redraws when only the choice of markers changes.
     if (projection.current) place(projection.current)
-  }, [shown, view.labels])
+  }, [shown, view.labels, stage, canvas])
 
   useEffect(() => {
     // The camera controls would capture the pointer and swallow the click. React listens too late.
@@ -91,6 +115,36 @@ export default function SurfaceMarkers({ ref, projection, view, stage, canvas, o
     element.addEventListener('pointerdown', keepClick)
     return () => element.removeEventListener('pointerdown', keepClick)
   }, [])
+
+  // Markers are too small for a finger, and larger ones would leave nothing of the Moon to turn it by.
+  // So a finger goes through them, and a tap takes the nearest.
+  const select = useEffectEvent(onSelect)
+  useEffect(() => {
+    const disc = layer.current!.parentElement!
+    let start: { id: number; x: number; y: number } | null = null
+    const onDown = (event: PointerEvent) => {
+      start = event.pointerType === 'touch' && event.isPrimary ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null
+    }
+    const onUp = (event: PointerEvent) => {
+      if (start?.id !== event.pointerId) return
+      const slip = Math.hypot(event.clientX - start.x, event.clientY - start.y)
+      start = null
+      if (slip > TAP_SLIP) return
+      const reach = [...layer.current!.children].map((marker) => {
+        if ((marker as HTMLElement).style.visibility === 'hidden') return Infinity
+        const { left, top, width, height } = marker.getBoundingClientRect()
+        return Math.hypot(left + width / 2 - event.clientX, top + height / 2 - event.clientY)
+      })
+      const nearest = Math.min(...reach)
+      if (nearest <= TAP_REACH) select(shown[reach.indexOf(nearest)]!)
+    }
+    disc.addEventListener('pointerdown', onDown)
+    disc.addEventListener('pointerup', onUp)
+    return () => {
+      disc.removeEventListener('pointerdown', onDown)
+      disc.removeEventListener('pointerup', onUp)
+    }
+  }, [shown])
 
   return (
     <div ref={layer} aria-hidden="true" className="pointer-events-none relative size-0">
@@ -103,13 +157,13 @@ export default function SurfaceMarkers({ ref, projection, view, stage, canvas, o
             tabIndex={-1}
             onClick={() => onSelect(feature)}
             style={{ visibility: 'hidden' }}
-            className="group pointer-events-auto absolute -top-3 -left-3 grid size-6 cursor-pointer place-items-center hover:z-1"
+            className="group pointer-events-auto pointer-coarse:pointer-events-none data-labelled:z-1 absolute -top-3 -left-3 grid size-6 cursor-pointer place-items-center hover:z-1"
           >
             <FeatureMark
               kind={kind}
               className={`size-2.5 text-highlight drop-shadow-[0_0_2px_black] ${name === chosen ? 'rounded-full bg-accent outline-4 outline-accent' : ''}`}
             />
-            <span className="pointer-events-none absolute left-5 rounded bg-background/70 px-1 text-xs leading-4 whitespace-nowrap text-highlight opacity-0 group-hover:opacity-100 group-data-flipped:right-5 group-data-flipped:left-auto group-data-labelled:opacity-100">
+            <span className="pointer-events-none absolute rounded bg-background/70 px-1 text-xs leading-4 whitespace-nowrap text-highlight opacity-0 group-hover:opacity-100 group-data-labelled:opacity-100 group-data-[side=above]:bottom-5 group-data-[side=above]:left-1/2 group-data-[side=above]:-translate-x-1/2 group-data-[side=below]:top-5 group-data-[side=below]:left-1/2 group-data-[side=below]:-translate-x-1/2 group-data-[side=left]:right-5 group-data-[side=right]:left-5">
               {name}
             </span>
           </button>

@@ -101,9 +101,9 @@ export function YearTimeline({ moment, selected, yearOffset, onChange }: YearTim
         disabled={year === MIN_YEAR}
         onClick={() => onChange(withMonth(selected, year - 1, month))}
       />
-      <span className="text-sm font-medium max-md:hidden">{year + yearOffset}</span>
+      <span className="text-sm font-medium pocket:hidden">{year + yearOffset}</span>
       {/* Small screens have no room for the year, so the buttons stand at the two ends of it. */}
-      <div className="flex max-md:order-last">
+      <div className="flex pocket:order-last">
         <IconButton
           label="Next year"
           icon={ICONS.next}
@@ -132,7 +132,7 @@ export function YearTimeline({ moment, selected, yearOffset, onChange }: YearTim
         }}
         onPointerLeave={() => setPointed(null)}
         onLostPointerCapture={() => setDragging(false)}
-        className="group relative h-11 min-w-0 flex-1 cursor-ew-resize touch-pan-y rounded-md px-2 select-none md:px-4"
+        className="group relative h-11 min-w-0 flex-1 cursor-ew-resize touch-pan-y rounded-md px-4 select-none pocket:px-2"
       >
         <div ref={ruler} aria-hidden="true" className="relative h-full text-xs text-secondary">
           {marks.map((events) => (

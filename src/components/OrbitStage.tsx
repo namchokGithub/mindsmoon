@@ -35,7 +35,7 @@ export default function OrbitStage({ moment, layers, glideSeconds }: OrbitStageP
     viewer.current?.view(next)
   }
   return (
-    <div className="relative flex min-w-0 flex-col items-center pt-10 [grid-area:stage]">
+    <div className="relative flex min-w-0 flex-col items-center pt-10 pocket:pt-11 [grid-area:stage]">
       <div
         role="group"
         tabIndex={failed ? -1 : 0}
@@ -69,8 +69,8 @@ export default function OrbitStage({ moment, layers, glideSeconds }: OrbitStageP
           </Suspense>
         </ErrorBoundary>
       </div>
-      <p className="py-1 text-center text-xs text-balance text-secondary">
-        Earth and Moon drawn 10 times too large. Distances and tilt to scale.
+      <p className="py-1 text-center text-xs text-balance text-secondary pocket:h-5 pocket:py-0 pocket:leading-5 pocket:whitespace-nowrap">
+        Earth and Moon drawn 10 times too large.<span className="pocket:hidden"> Distances and tilt to scale.</span>
       </p>
       <div className="flex items-center gap-1 rounded-full bg-background/85">
         <IconButton label="Zoom out" icon={ICONS.zoomOut} disabled={failed} onClick={() => viewer.current?.zoom(1 / ZOOM_STEP)} />

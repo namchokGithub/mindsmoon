@@ -108,7 +108,7 @@ export function CycleSheet({ moment, onMoment, onClose }: CycleSheetProps) {
                   aria-current={current || undefined}
                   aria-disabled={!allowed}
                   onClick={() => allowed && onMoment(item.time)}
-                  className={`flex min-h-10 w-full items-center gap-3 rounded-lg px-2 text-left text-sm transition-colors hover:bg-elevated aria-disabled:cursor-default aria-disabled:opacity-40 ${
+                  className={`flex min-h-10 w-full pocket:min-h-11 items-center gap-3 rounded-lg px-2 text-left text-sm transition-colors hover:bg-elevated aria-disabled:cursor-default aria-disabled:opacity-40 ${
                     current ? 'ring-2 ring-accent' : item === nearest ? 'bg-elevated' : ''
                   }`}
                 >

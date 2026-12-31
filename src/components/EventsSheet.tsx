@@ -15,7 +15,7 @@ import {
   toBuddhistYear,
 } from '../format'
 import { useReducedMotion } from '../use-reduced-motion'
-import { IconButton, ICONS } from './controls'
+import { IconButton, ICONS, TextButton } from './controls'
 import { EventMark } from './EventMark'
 import { Picker } from './Picker'
 import { Sheet } from './Sheet'
@@ -174,9 +174,9 @@ export function EventsSheet({ moment, thai, onMoment, onClose }: EventsSheetProp
   const displayYear = thai ? toBuddhistYear({ year, month: 1 }) : year
 
   return (
-    <Sheet title="Lunar events" scroll={false} onClose={onClose}>
+    <Sheet title="Lunar events" scroll={false} snaps={[0.72, 0.94]} onClose={onClose}>
       {/* Fixed header & single-row icon segmented control */}
-      <div className="shrink-0 border-b border-border/60 bg-surface px-5 pt-1 pb-3">
+      <div className="shrink-0 border-b border-border/60 bg-surface px-5 pt-1 pb-3 pocket:pb-2">
         <div className="relative flex items-center justify-between gap-2">
           <div className="flex items-center gap-0.5">
             <IconButton
@@ -210,7 +210,7 @@ export function EventsSheet({ moment, thai, onMoment, onClose }: EventsSheetProp
         <div
           role="group"
           aria-label="Filter event category"
-          className="mt-2.5 grid grid-cols-4 gap-1 rounded-xl bg-background/60 p-1"
+          className="mt-2.5 grid grid-cols-4 gap-1 pocket:mt-1 rounded-xl bg-background/60 p-1"
         >
           {CATEGORIES.map((cat) => {
             const active = category === cat.id
@@ -220,7 +220,7 @@ export function EventsSheet({ moment, thai, onMoment, onClose }: EventsSheetProp
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggleCategory(cat.id)}
-                className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-2xs font-medium transition-colors ${
+                className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-2xs font-medium pocket:min-h-12 pocket:justify-start transition-colors ${
                   active
                     ? 'bg-elevated text-highlight ring-1 ring-accent'
                     : 'text-secondary hover:bg-elevated/50 hover:text-highlight'
@@ -234,13 +234,22 @@ export function EventsSheet({ moment, thai, onMoment, onClose }: EventsSheetProp
             )
           })}
         </div>
+        {/* A phone shows few rows at once, so it says that some are left out. */}
+        {activeCategory && (
+          <div role="status" className="hidden items-center justify-between pl-1 text-xs text-secondary pocket:flex">
+            <span>
+              Only {activeCategory.emptyLabel}, {events.length} in {displayYear}
+            </span>
+            <TextButton onClick={() => setCategory(null)}>Clear</TextButton>
+          </div>
+        )}
       </div>
 
       {/* Scrollable timeline body */}
       <div
         ref={scroller}
         aria-busy={isPending}
-        className={`min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pb-5 transition-opacity duration-150 ${
+        className={`min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pb-safe transition-opacity duration-150 ${
           isPending ? 'opacity-60' : 'opacity-100'
         }`}
       >
@@ -261,7 +270,7 @@ export function EventsSheet({ moment, thai, onMoment, onClose }: EventsSheetProp
               <button
                 type="button"
                 onClick={() => setCategory(null)}
-                className="mt-3 rounded-full border border-border bg-elevated/50 px-3.5 py-1.5 text-xs font-medium text-highlight transition-colors hover:bg-elevated"
+                className="mt-3 rounded-full border border-border bg-elevated/50 px-3.5 py-1.5 pocket:min-h-11 text-xs font-medium text-highlight transition-colors hover:bg-elevated"
               >
                 Show all events
               </button>
@@ -276,7 +285,7 @@ export function EventsSheet({ moment, thai, onMoment, onClose }: EventsSheetProp
           >
             {monthGroups.map(({ month, items }) => (
               <section key={month} aria-label={MONTH_NAMES[month]}>
-                <header className="sticky top-0 z-10 -mx-5 flex items-baseline justify-between border-b border-border/40 bg-surface/95 px-5 py-2 backdrop-blur-xs">
+                <header className="sticky top-0 z-10 -mx-5 flex items-baseline justify-between border-b border-border/40 bg-surface/95 px-5 py-2 backdrop-blur-xs pocket:py-1.5">
                   <h3 className="type-overline">
                     {MONTH_NAMES[month]}
                   </h3>
@@ -432,7 +441,7 @@ function ExpandedEventDetail({
       initial={animate ? { opacity: 0, y: -4 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.16, ease: 'easeOut' }}
-      className="pt-1 pr-1 pb-3 pl-[6.25rem]"
+      className="pt-1 pr-1 pb-3 pl-[6.25rem] pocket:relative pocket:bg-surface pocket:pl-0"
     >
       <p className="text-xs leading-relaxed text-secondary">{eventContextNote(event)}</p>
 
@@ -458,7 +467,7 @@ function ExpandedEventDetail({
         <button
           type="button"
           onClick={onView}
-          className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+          className={`shrink-0 rounded-full px-3 py-1.5 text-xs pocket:min-h-11 pocket:px-4 font-medium transition-colors ${
             shown
               ? 'border border-border bg-elevated/60 text-primary'
               : 'bg-highlight text-background hover:bg-primary'
@@ -481,7 +490,7 @@ function InfoDisclosure({ title, children }: { title: string; children: ReactNod
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((was) => !was)}
-        className="flex w-full items-center justify-between gap-2 rounded-lg py-1.5 text-left text-xs font-medium text-secondary transition-colors hover:text-highlight"
+        className="flex w-full items-center justify-between gap-2 rounded-lg py-1.5 text-left text-xs pocket:min-h-11 font-medium text-secondary transition-colors hover:text-highlight"
       >
         <span>{title}</span>
         <svg

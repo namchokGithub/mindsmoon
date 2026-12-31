@@ -10,6 +10,7 @@ import {
 } from '../astronomy/calendar-date'
 import { getDayPhase, getMoonState, type PhaseName } from '../astronomy/moon'
 import { formatDate, formatDistance, formatIllumination, formatWeekday } from '../format'
+import { usePocket } from '../use-pocket'
 import { useReducedMotion } from '../use-reduced-motion'
 import { Icon, ICONS } from './controls'
 import { CompareIcon, ShareIcon } from './icons'
@@ -69,6 +70,7 @@ export function BirthdaySheet({
   onClose,
 }: BirthdaySheetProps) {
   const animate = !useReducedMotion()
+  const pocket = usePocket()
   const noon = useMemo(() => localInstant(birthday, 12), [birthday])
   const phase = useMemo(() => getDayPhase(birthday), [birthday])
   const state = useMemo(() => getMoonState(noon), [noon])
@@ -85,9 +87,40 @@ export function BirthdaySheet({
     onClose()
   }
 
+  const actions = (
+    <div className="flex flex-col gap-2 pocket:flex-row">
+      <button
+        type="button"
+        disabled={!onCalendar}
+        onClick={() => go(birthday)}
+        className="flex h-10 pocket:h-11 w-full items-center justify-center rounded-full bg-highlight px-4 text-sm font-medium text-background transition-colors hover:bg-primary disabled:cursor-default disabled:opacity-40"
+      >
+        Explore Moon
+      </button>
+      <div className="grid grid-cols-2 gap-2 pocket:shrink-0">
+        <button
+          type="button"
+          onClick={() => onShare(noon)}
+          className="flex h-10 pocket:size-11 items-center justify-center gap-1.5 rounded-full border border-border bg-elevated/50 px-3 pocket:px-0 text-sm font-medium text-highlight transition-colors hover:bg-elevated"
+        >
+          <ShareIcon size={18} />
+          <span className="pocket:sr-only">Share My Moon</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onCompare(birthday)}
+          className="flex h-10 pocket:size-11 items-center justify-center gap-1.5 rounded-full border border-border bg-elevated/50 px-3 pocket:px-0 text-sm font-medium text-highlight transition-colors hover:bg-elevated"
+        >
+          <CompareIcon size={18} />
+          <span className="pocket:sr-only">Compare today</span>
+        </button>
+      </div>
+    </div>
+  )
+
   return (
-    <Sheet title="Birthday Moon" onClose={onClose}>
-      <div className="flex flex-col gap-5">
+    <Sheet title="Birthday Moon" snaps={[0.8, 0.94]} footer={pocket ? actions : undefined} onClose={onClose}>
+      <div className="flex flex-col gap-5 pocket:gap-4">
         <div>
           <p className="mb-2 type-overline">
             The Moon when you were born
@@ -105,8 +138,8 @@ export function BirthdaySheet({
 
         {/* Primary visual focus: Moon preview + centered phase, date, and poetic line */}
         <div className="flex flex-col items-center text-center">
-          <CrossfadeMoon moment={noon} animate={animate} className="w-44 sm:w-48" />
-          <h3 className="mt-4 min-h-7 type-title text-xl text-highlight">{phase.name}</h3>
+          <CrossfadeMoon moment={noon} animate={animate} className="w-44 sm:w-48 pocket:w-32" />
+          <h3 className="mt-4 min-h-7 pocket:mt-2 type-title text-xl text-highlight">{phase.name}</h3>
           <p className="mt-0.5 text-sm text-secondary">
             {formatWeekday(birthday)}, {formatDate(birthday)}
           </p>
@@ -116,7 +149,7 @@ export function BirthdaySheet({
         </div>
 
         {/* Compact three-column astronomical stats */}
-        <dl className="grid grid-cols-3 gap-2 border-y border-border/60 py-3.5 text-center">
+        <dl className="grid grid-cols-3 gap-2 border-y border-border/60 py-3.5 pocket:py-2.5 text-center">
           <div className="min-w-0">
             <dt className="type-label">Illumination</dt>
             <dd className="mt-1 type-stat text-sm text-highlight">{formatIllumination(state.illumination)}</dd>
@@ -182,35 +215,7 @@ export function BirthdaySheet({
           </div>
         )}
 
-        {/* Primary & secondary actions */}
-        <div className="flex flex-col gap-2">
-          <button
-            type="button"
-            disabled={!onCalendar}
-            onClick={() => go(birthday)}
-            className="flex h-10 w-full items-center justify-center rounded-full bg-highlight px-4 text-sm font-medium text-background transition-colors hover:bg-primary disabled:cursor-default disabled:opacity-40"
-          >
-            Explore Moon
-          </button>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => onShare(noon)}
-              className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-elevated/50 px-3 text-sm font-medium text-highlight transition-colors hover:bg-elevated"
-            >
-              <ShareIcon size={18} />
-              <span>Share My Moon</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onCompare(birthday)}
-              className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-elevated/50 px-3 text-sm font-medium text-highlight transition-colors hover:bg-elevated"
-            >
-              <CompareIcon size={18} />
-              <span>Compare today</span>
-            </button>
-          </div>
-        </div>
+        {!pocket && actions}
 
         <p className="text-xs leading-relaxed text-secondary">
           {!onCalendar && `The main calendar starts in ${MIN_DATE.year}, so earlier birth dates are shown only here. `}

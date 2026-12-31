@@ -15,6 +15,7 @@ Shared instructions for AI coding agents working in this repository, regardless 
 - **Description:** Client-side, single-page 3D lunar calendar covering 1998-01-01 to 2100-12-31. No backend, database, authentication, or routing.
 - **Core Features (P1, implemented):** 3D Moon viewer, date navigation, monthly calendar, yearly calendar, lunar information panel.
 - **P2, implemented:** Playback, lunar events, Thai lunar calendar, observer location, Birthday Moon, Compare Moons, Share My Moon.
+- **Phones, implemented:** A page as tall as the window, with a compact header, information that scrolls, a timeline dock with the calendar in a tray, and bottom sheets with snap points.
 - **Welcome, implemented:** Opening page with the mascot, over the explorer and with the same 3D Moon. Skipped by choice and by shared links.
 - **P3, implemented:** Modes for Moon, Orbit, Zodiac, Surface and Eclipse, a lunar cycle chart, and astronomy and astrology information.
 
@@ -54,7 +55,7 @@ No lint or format tooling is configured.
 src/
   astronomy/    # Civil dates, lunar and event calculations, observer sky, caches, reference data. No React or Three.js
   thai/         # Thai lunar calendar from a published year table
-  surface/      # Lunar landforms and landing sites with their coordinates
+  surface/      # Lunar landforms and landing sites with their coordinates, and where their labels fit
   orbit/        # WebGL scene of the Sun, Earth and Moon. Lazy-loaded
   viewer/       # WebGL Moon: view geometry, shader, camera. Lazy-loaded
   components/   # Calendars, controls, information panels, sheets, star background
@@ -63,6 +64,7 @@ src/
   modes.ts      # Exploration modes and the state of the surface explorer
   lessons.ts    # Texts, facts and sources of the About the Moon panel
   astrology.ts  # Traditional sign meanings. Belief, never used in a calculation
+  use-pocket.ts # Whether the page is on a phone, and how it is held
   moon-disc.ts  # Canvas 2D Moon for sheets and the shared picture
   format.ts     # Display formatting
   index.css     # Design tokens and page layouts
@@ -99,6 +101,8 @@ scripts/        # Texture, font and mascot build scripts (Python, run with uv)
 - Keep the 3D canvas on `frameloop="demand"` and stop requesting frames once motion settles.
 - Keep Three.js out of the main bundle. Only modules under `src/viewer/` and `src/orbit/` that load on demand may import it.
 - Show loading progress only from bytes received, never estimated. Keep the layout and ring in `index.html` the same as in `MoonStage` and `MoonPlaceholder`, and its welcome the same as in `Welcome`.
+- Style for phones with the `pocket` variant, and use `usePocket` only for what CSS cannot do. Both must describe the same window. Never let the stage remount between layouts.
+- Keep touch targets on phones at least 44px, except days of the calendars where the window is too narrow.
 - Respect `prefers-reduced-motion` in both Motion and the 3D viewer.
 - Build every control as a custom component. Do not use native `<select>`, `<input>`, or `title` tooltips; use `Picker`, `DateField`, `YearTimeline`, `Sheet`, and the `tooltip` utility, and keep their keyboard and ARIA support.
 - Use the text roles (`type-*`) and sizes in `src/index.css`, never a size or font of your own. Mark Thai text with `lang="th"`.

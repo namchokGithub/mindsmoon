@@ -29,6 +29,7 @@ import {
 import { BirthdaySheet } from "./components/BirthdaySheet";
 import { CalendarPanel } from "./components/CalendarPanel";
 import { CompareSheet } from "./components/CompareSheet";
+import { Dock } from "./components/Dock";
 import {
   IconButton,
   ICONS,
@@ -49,6 +50,7 @@ import { EventsSheet } from "./components/EventsSheet";
 import { LearnSheet } from "./components/LearnSheet";
 import { LunarInfo } from "./components/LunarInfo";
 import { MoonFaceDefs } from "./components/MoonIcon";
+import { MoreMenu } from "./components/MoreMenu";
 import { MoonStage, type Perspective } from "./components/MoonStage";
 import { PlaceSheet } from "./components/PlaceSheet";
 import { PlaybackBar } from "./components/PlaybackBar";
@@ -58,7 +60,7 @@ import { Starfield } from "./components/Starfield";
 import { Welcome } from "./components/Welcome";
 import { YearTimeline } from "./components/YearTimeline";
 import { ErrorBoundary } from "./error-boundary";
-import { toBuddhistYear } from "./format";
+import { formatDate, toBuddhistYear } from "./format";
 import {
   INITIAL_ORBIT_LAYERS,
   INITIAL_SURFACE,
@@ -74,6 +76,7 @@ import { usePreferences } from "./preferences";
 import { parseShareLink } from "./share-link";
 import { useLocalDay } from "./use-local-day";
 import { useMusic } from "./use-music";
+import { usePocket } from "./use-pocket";
 
 const OrbitStage = lazy(() => import("./components/OrbitStage"));
 const OrbitPanel = lazy(() => import("./components/OrbitPanel"));
@@ -102,9 +105,12 @@ const TOOLS: readonly { sheet: SheetName; text: string; Icon: ComponentType<Icon
   { sheet: "share", text: "Share", Icon: ShareIcon },
   { sheet: "learn", text: "Learn", Icon: LearnIcon },
 ];
+/** The tools that a phone keeps in its header. The others are in a menu there. */
+const ESSENTIAL: readonly SheetName[] = ["events", "share"];
+const MORE_TOOLS = TOOLS.filter(({ sheet }) => !ESSENTIAL.includes(sheet));
 
 const TOOL_CLASS =
-  "flex h-10 min-w-8 items-center justify-center gap-1.5 rounded-full px-1.5 text-sm font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight min-[22.5rem]:min-w-9 sm:min-w-10 md:has-[span]:px-2.75";
+  "flex h-10 min-w-8 items-center justify-center gap-1.5 rounded-full px-1.5 text-sm font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight min-[22.5rem]:min-w-9 sm:min-w-10 md:has-[span]:px-2.75 pocket:size-11 pocket:px-0 pocket:has-[span]:px-0";
 
 export function App() {
   const { today, timeZone } = useLocalDay();
@@ -117,6 +123,8 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   const [sheet, setSheet] = useState<SheetName | null>(null);
   const [mode, setMode] = useState<Mode>("moon");
+  const pocket = usePocket();
+  const [dockOpen, setDockOpen] = useState(false);
   const [surface, setSurface] = useState<SurfaceView>(INITIAL_SURFACE);
   const [orbitLayers, setOrbitLayers] =
     useState<readonly OrbitLayer[]>(INITIAL_ORBIT_LAYERS);
@@ -253,6 +261,10 @@ export function App() {
     setShareBirthdayMoment(null);
     setCompareFirstDate(null);
   };
+  const openTool = (name: SheetName) => {
+    setPlaying(false);
+    setSheet(name);
+  };
   const glideSeconds = playing ? 1 / speed : 0;
   const setAstrology = (next: boolean) =>
     updatePreferences({ astrology: next });
@@ -340,6 +352,45 @@ export function App() {
     );
   }
 
+  const calendar = (
+    <CalendarPanel
+      view={view}
+      selected={selected}
+      today={today}
+      thai={thai}
+      playing={playing}
+      onSelect={select}
+      onViewChange={(next) => updatePreferences({ view: next })}
+      onThaiChange={(next) => updatePreferences({ thai: next })}
+    />
+  );
+  const playback = (
+    <>
+      <PlaybackBar
+        journey={journey}
+        playing={playing}
+        interval={interval}
+        speed={speed}
+        onStep={(next) => {
+          setPlaying(false);
+          go(next);
+        }}
+        onPlayingChange={setPlaying}
+        onIntervalChange={(next) => updatePreferences({ interval: next })}
+        onSpeedChange={(next) => updatePreferences({ speed: next })}
+      />
+      <TextButton onClick={() => select(today)}>Today</TextButton>
+    </>
+  );
+  const timeline = (
+    <YearTimeline
+      moment={moment}
+      selected={selected}
+      yearOffset={thai ? toBuddhistYear(selected) - year : 0}
+      onChange={(next) => show(atSameClock(next, moment))}
+    />
+  );
+
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
@@ -350,7 +401,8 @@ export function App() {
           tabIndex={-1}
           data-view={view}
           data-welcome={welcome ? "" : undefined}
-          className="app-grid outline-none relative overflow-x-clip min-h-dvh gap-x-8 px-4 pb-4 lg:pb-2 max-lg:gap-y-6 sm:px-6 lg:px-8">
+          data-covered={sheet ? "" : undefined}
+          className="app-grid outline-none relative overflow-x-clip min-h-dvh gap-x-8 px-4 pb-4 lg:pb-2 max-lg:gap-y-6 sm:px-6 lg:px-8 pocket:gap-x-4 pocket:gap-y-0 pocket:p-(--margins)">
           {/* Keyed, so that a mode that could not load leaves the others usable. */}
           <ErrorBoundary
             key={mode === "surface" ? "moon" : mode}
@@ -373,7 +425,7 @@ export function App() {
               onChange={setMode}
             />
           </div>
-          <header className="reveal pointer-events-none relative flex h-14 items-center justify-between [--reveal-delay:0.6s] [grid-area:header]">
+          <header className="reveal pointer-events-none relative z-2 flex h-14 items-center justify-between pocket:h-11 [--reveal-delay:0.6s] [grid-area:header]">
             <h1 className="type-title">
               <button
                 type="button"
@@ -383,11 +435,11 @@ export function App() {
                   setMode("moon");
                   setWelcome(true);
                 }}
-                className="pointer-events-auto rounded-sm">
+                className="pointer-events-auto rounded-sm pocket:h-11">
                 MindsMoon
               </button>
             </h1>
-            <nav aria-label="Tools" className="pointer-events-auto -mr-2 flex">
+            <nav aria-label="Tools" className="pointer-events-auto -mr-2 flex pocket:-mr-3">
               <button
                 ref={music.button}
                 type="button"
@@ -405,15 +457,17 @@ export function App() {
                   type="button"
                   aria-haspopup="dialog"
                   aria-label={text}
-                  onClick={() => {
-                    setPlaying(false);
-                    setSheet(name);
-                  }}
-                  className={TOOL_CLASS}>
+                  onClick={() => openTool(name)}
+                  className={`${TOOL_CLASS} ${ESSENTIAL.includes(name) ? "" : "pocket:hidden"}`}>
                   <Icon />
-                  <span className="max-md:hidden">{text}</span>
+                  <span className="max-md:hidden pocket:hidden">{text}</span>
                 </button>
               ))}
+              <MoreMenu
+                items={MORE_TOOLS}
+                onChoose={openTool}
+                className={TOOL_CLASS}
+              />
             </nav>
           </header>
           {badLink && (
@@ -437,6 +491,7 @@ export function App() {
             thai={thai}
             playing={playing}
             place={place}
+            hidden={pocket !== null && dockOpen}
             onSelect={select}
             onMoment={show}
             onChoosePlace={() => setSheet("place")}
@@ -453,41 +508,27 @@ export function App() {
               )
             }
           />
-          <CalendarPanel
-            view={view}
-            selected={selected}
-            today={today}
-            thai={thai}
-            playing={playing}
-            onSelect={select}
-            onViewChange={(next) => updatePreferences({ view: next })}
-            onThaiChange={(next) => updatePreferences({ thai: next })}
-          />
-          <div className="reveal sticky bottom-0 z-10 [--reveal-delay:1.3s] flex items-center gap-x-3 bg-background py-2 [grid-area:timeline] max-md:flex-wrap max-md:gap-x-0 max-lg:-mx-4 max-lg:px-4 max-sm:px-2 lg:rounded-2xl lg:static lg:mt-4 lg:py-0 lg:bg-background/85">
-            <PlaybackBar
-              journey={journey}
-              playing={playing}
-              interval={interval}
-              speed={speed}
-              onStep={(next) => {
-                setPlaying(false);
-                go(next);
-              }}
-              onPlayingChange={setPlaying}
-              onIntervalChange={(next) => updatePreferences({ interval: next })}
-              onSpeedChange={(next) => updatePreferences({ speed: next })}
-            />
-            <TextButton onClick={() => select(today)}>Today</TextButton>
-            <div className="flex min-w-0 flex-1 max-md:basis-full">
-              <YearTimeline
-                moment={moment}
-                selected={selected}
-                yearOffset={thai ? toBuddhistYear(selected) - year : 0}
-                onChange={(next) => show(atSameClock(next, moment))}
-              />
-            </div>
-            <FooterSocialLinks />
-          </div>
+          {pocket ? (
+            <Dock
+              open={dockOpen}
+              onOpenChange={setDockOpen}
+              date={formatDate(selected)}
+              calendar={calendar}>
+              <div className="flex items-center justify-between">
+                {playback}
+              </div>
+              <div className="flex">{timeline}</div>
+            </Dock>
+          ) : (
+            <>
+              {calendar}
+              <div className="reveal sticky bottom-0 z-10 [--reveal-delay:1.3s] flex items-center gap-x-3 bg-background py-2 [grid-area:timeline] max-lg:-mx-4 max-lg:px-4 lg:rounded-2xl lg:static lg:mt-4 lg:py-0 lg:bg-background/85">
+                {playback}
+                <div className="flex min-w-0 flex-1">{timeline}</div>
+                <FooterSocialLinks />
+              </div>
+            </>
+          )}
         </main>
         <AnimatePresence>
           {welcome && (

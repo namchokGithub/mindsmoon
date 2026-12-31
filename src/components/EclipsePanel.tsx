@@ -42,7 +42,7 @@ export default function EclipsePanel({ moment, place, onMoment }: EclipsePanelPr
                 type="button"
                 aria-current={current || undefined}
                 onClick={() => onMoment(time)}
-                className={`flex h-8 w-full items-center gap-2 rounded-lg px-2 text-sm transition-colors hover:bg-elevated hover:text-highlight ${ahead ? 'text-secondary' : 'text-primary'} ${current ? 'ring-2 ring-accent' : ''}`}
+                className={`flex h-8 w-full pocket:h-11 items-center gap-2 rounded-lg px-2 text-sm transition-colors hover:bg-elevated hover:text-highlight ${ahead ? 'text-secondary' : 'text-primary'} ${current ? 'ring-2 ring-accent' : ''}`}
               >
                 <svg viewBox="-6 -6 12 12" aria-hidden="true" className={`size-3 shrink-0 ${color}`}>
                   <ContactMark kind={kind} />

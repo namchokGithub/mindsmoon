@@ -51,7 +51,7 @@ export const DirectionScale = memo(function DirectionScale() {
             dy="0.35em"
             className={
               cardinal
-                ? 'fill-highlight font-display text-figure font-medium compact:text-figure-md'
+                ? 'fill-highlight font-display text-figure font-medium compact:text-figure-md tiny:text-figure-lg'
                 : 'fill-secondary text-figure-2xs compact:hidden'
             }
           >
@@ -103,10 +103,10 @@ export const Shadows = memo(function Shadows({ eclipse, stage }: { eclipse: Luna
         strokeWidth={stage === 'Partial' || stage === 'Total' ? 1.25 : 0.75}
         className={`transition-[stroke] duration-500 ${stage === 'Partial' || stage === 'Total' ? 'stroke-umbra' : 'stroke-umbra/60'}`}
       />
-      <ArcText longitude={nameAngle} radius={umbra - 10} size={10} className="fill-umbra text-figure-sm tracking-engraved compact:text-figure-md">
+      <ArcText longitude={nameAngle} radius={umbra - 10} size={10} className="fill-umbra text-figure-sm tracking-engraved compact:text-figure-md tiny:text-figure-lg">
         Umbra
       </ArcText>
-      <ArcText longitude={nameAngle} radius={penumbra - 10} size={10} className="fill-penumbra text-figure-sm tracking-engraved compact:text-figure-md">
+      <ArcText longitude={nameAngle} radius={penumbra - 10} size={10} className="fill-penumbra text-figure-sm tracking-engraved compact:text-figure-md tiny:text-figure-lg">
         Penumbra
       </ArcText>
     </g>
@@ -255,7 +255,7 @@ export const ContactPoints = memo(function ContactPoints({ contacts, describe, o
           y={labelY}
           dy="0.35em"
           textAnchor="middle"
-          className="fill-current font-display text-figure font-medium group-hover:fill-highlight compact:text-figure-md"
+          className="fill-current font-display text-figure font-medium group-hover:fill-highlight compact:text-figure-md tiny:text-figure-lg"
         >
           {CONTACTS[kind].code}
         </text>

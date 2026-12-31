@@ -34,7 +34,9 @@ function MonthGrid({ selected, today, thai, playing, onSelect }: CalendarProps) 
     <DayGrid
       key={`${year}-${month}`}
       label={`${MONTH_NAMES[month - 1]} ${year}`}
-      className="grid grid-cols-7 grid-rows-[1.25rem_repeat(6,4rem)] gap-1"
+      className={`grid grid-cols-7 grid-rows-[1.25rem_repeat(6,4rem)] gap-1 pocket:gap-0 ${
+        thai ? 'pocket:grid-rows-[1.25rem_repeat(6,3.75rem)]' : 'pocket:grid-rows-[1.25rem_repeat(6,2.875rem)]'
+      }`}
       selected={selected}
       fade={!playing}
       onSelect={onSelect}
@@ -84,10 +86,10 @@ function YearChart({ selected, today, thai, playing, onSelect }: CalendarProps) 
           key={month}
           aria-hidden="true"
           style={chartCell(month, 0)}
-          className={`self-center text-center text-xs md:text-left ${month === selected.month ? 'text-highlight' : 'text-secondary'}`}
+          className={`self-center text-center text-xs md:text-left pocket:text-center ${month === selected.month ? 'text-highlight' : 'text-secondary'}`}
         >
-          <span className="md:hidden">{MONTH_NAMES[month - 1]![0]}</span>
-          <span className="max-md:hidden">{MONTH_NAMES[month - 1]!.slice(0, 3)}</span>
+          <span className="md:hidden pocket:inline">{MONTH_NAMES[month - 1]![0]}</span>
+          <span className="max-md:hidden pocket:hidden">{MONTH_NAMES[month - 1]!.slice(0, 3)}</span>
         </span>
       ))}
       {DAYS.map((day) => (

@@ -5,6 +5,7 @@ import { ErrorBoundary } from '../error-boundary'
 import { formatDate } from '../format'
 import { ASTROLOGY_SOURCES, FACT_SOURCES, LESSONS, MOON_FACTS, type DiagramName, type Lesson, type Source } from '../lessons'
 import type { Mode } from '../modes'
+import { usePocket } from '../use-pocket'
 import { Icon, ICONS, Switch, Tabs } from './controls'
 import { MoonIcon } from './MoonIcon'
 import { ProjectCredits } from './ProjectCredits'
@@ -28,6 +29,7 @@ interface LearnSheetProps {
 }
 
 export function LearnSheet({ phase, astrology, onAstrologyChange, onExplore, onClose }: LearnSheetProps) {
+  const pocket = usePocket()
   const [subject, setSubject] = useState<Subject>('astronomy')
   // Kept here, so that a look at the other subject does not fold everything up.
   const [open, setOpen] = useState<readonly DiagramName[]>(['phases'])
@@ -35,7 +37,7 @@ export function LearnSheet({ phase, astrology, onAstrologyChange, onExplore, onC
     setOpen((latest) => (latest.includes(name) ? latest.filter((each) => each !== name) : [...latest, name]))
 
   return (
-    <Sheet title="About the Moon" scroll={false} onClose={onClose}>
+    <Sheet title="About the Moon" full scroll={false} onClose={onClose}>
       <div className="flex shrink-0 border-b border-border px-5 pb-3">
         <Tabs pill label="Subject" value={subject} options={SUBJECTS} onChange={setSubject} />
       </div>
@@ -47,7 +49,7 @@ export function LearnSheet({ phase, astrology, onAstrologyChange, onExplore, onC
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.25 }}
-        className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pt-4 pb-5 [scrollbar-gutter:stable]"
+        className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pt-4 pb-safe [scrollbar-gutter:stable] pocket:*:mx-auto pocket:*:max-w-prose"
       >
         {subject === 'astronomy' ? (
           <>
@@ -67,7 +69,7 @@ export function LearnSheet({ phase, astrology, onAstrologyChange, onExplore, onC
         ) : (
           <Astrology shown={astrology} onShownChange={onAstrologyChange} onExplore={onExplore} />
         )}
-        <ProjectCredits />
+        <ProjectCredits folded={pocket !== null} />
       </m.div>
     </Sheet>
   )
@@ -131,7 +133,7 @@ function Topic({ lesson, open, onToggle, onExplore }: TopicProps) {
         className={`grid transition-[grid-template-rows,visibility] duration-300 ease-out motion-reduce:transition-none ${open ? 'grid-rows-[1fr]' : 'invisible grid-rows-[0fr]'}`}
       >
         <div className="min-h-0 overflow-hidden">
-          <p className="text-sm leading-relaxed text-primary">{text}</p>
+          <p className="text-sm leading-relaxed text-primary pocket:text-base pocket:leading-relaxed">{text}</p>
           <div className="mt-3 aspect-2/1">
             {opened && (
               <ErrorBoundary fallback={<p className="text-sm text-secondary">The drawing could not load.</p>}>
@@ -166,7 +168,7 @@ function Astrology({ shown, onShownChange, onExplore }: AstrologyProps) {
       {shown ? (
         <div className="light-up mt-3">
           <h3 className="type-heading">Traditional belief, not science</h3>
-          <p className="mt-1 text-sm leading-relaxed text-primary">
+          <p className="mt-1 text-sm leading-relaxed text-primary pocket:text-base pocket:leading-relaxed">
             For more than two thousand years people have read meaning into the sign that the Moon stands in. Western
             astrology links it with feelings and habits. Controlled studies have found no such effect. The Zodiac view
             shows these traditions as culture, apart from the calculated positions.
@@ -191,7 +193,7 @@ function ExploreButton({ onClick, children }: { onClick: () => void; children: R
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-9 items-center gap-1.5 text-left text-sm font-medium text-highlight underline decoration-border underline-offset-4 transition-colors hover:decoration-highlight focus-visible:-outline-offset-2"
+      className="flex min-h-9 items-center pocket:min-h-11 gap-1.5 text-left text-sm font-medium text-highlight underline decoration-border underline-offset-4 transition-colors hover:decoration-highlight focus-visible:-outline-offset-2"
     >
       {children}
     </button>
@@ -209,7 +211,7 @@ function Sources({ sources }: { sources: readonly Source[] }) {
               href={url}
               target="_blank"
               rel="noreferrer"
-              className="inline-block py-1 text-primary underline decoration-border underline-offset-4 transition-colors hover:text-highlight hover:decoration-highlight focus-visible:-outline-offset-2"
+              className="inline-block py-1 text-primary underline pocket:py-3.5 decoration-border underline-offset-4 transition-colors hover:text-highlight hover:decoration-highlight focus-visible:-outline-offset-2"
             >
               {text}
               <span className="sr-only"> (opens in a new tab)</span>

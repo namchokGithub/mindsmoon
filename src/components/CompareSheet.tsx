@@ -44,7 +44,7 @@ export function CompareSheet({ selected, today, thai, minYear = MIN_YEAR, onClos
   }
 
   return (
-    <Sheet title="Compare Moons" wide onClose={onClose}>
+    <Sheet title="Compare Moons" wide snaps={[0.8, 0.94]} onClose={onClose}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3">
         <UnifiedDatePicker
           label="First date"
@@ -67,7 +67,7 @@ export function CompareSheet({ selected, today, thai, minYear = MIN_YEAR, onClos
         />
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-4 text-center sm:gap-6">
+      <div className="mt-5 grid grid-cols-2 gap-4 text-center pocket:mt-4 sm:gap-6">
         {[
           { label: formatDate(first), noon: a.noon, phaseName: a.name },
           { label: formatDate(second), noon: b.noon, phaseName: b.name },
@@ -76,16 +76,16 @@ export function CompareSheet({ selected, today, thai, minYear = MIN_YEAR, onClos
             <CrossfadeMoon
               moment={noon}
               animate={animate}
-              className="mx-auto w-full max-w-36 sm:max-w-44"
+              className="mx-auto w-full max-w-36 sm:max-w-44 pocket:max-w-28"
             />
-            <figcaption className="mt-2.5 min-h-5 truncate type-heading text-sm text-highlight" aria-label={`${label}, ${phaseName}`}>
+            <figcaption className="mt-2.5 min-h-5 truncate pocket:mt-1.5 type-heading text-sm text-highlight" aria-label={`${label}, ${phaseName}`}>
               {phaseName}
             </figcaption>
           </figure>
         ))}
       </div>
 
-      <section aria-label="Astronomical comparison" className="mt-6 divide-y divide-border/60 border-t border-border/60">
+      <section aria-label="Astronomical comparison" className="mt-6 divide-y pocket:mt-3 divide-border/60 border-t border-border/60">
         <ComparisonMetric
           label="Illumination"
           diff={`Δ ${illuminationDiff.toFixed(1)}%`}
@@ -124,7 +124,7 @@ export function CompareSheet({ selected, today, thai, minYear = MIN_YEAR, onClos
         />
       </section>
 
-      <p className="mt-5 min-h-8 text-xs leading-relaxed text-secondary">
+      <p className="mt-5 min-h-8 text-xs pocket:mt-3 leading-relaxed text-secondary">
         {nearer > 0 &&
           `The ${a.state.distanceKm < b.state.distanceKm ? 'first' : 'second'} Moon is ${formatDistance(nearer)} nearer. `}
         Both at noon in your browser’s timezone, drawn at the same size.
@@ -200,8 +200,8 @@ function ComparisonMetric({
   animate,
 }: ComparisonMetricProps) {
   return (
-    <div className="py-3.5">
-      <div className="mb-2 flex items-baseline justify-between gap-2">
+    <div className="py-3.5 pocket:py-2.5">
+      <div className="mb-2 flex pocket:mb-1 items-baseline justify-between gap-2">
         <span className="text-xs font-medium text-secondary">{label}</span>
         <span className="text-xs text-primary">{diff}</span>
       </div>
@@ -226,7 +226,7 @@ function ComparisonMetric({
           </div>
         ))}
       </div>
-      <div aria-hidden="true" className="mt-1.5 flex justify-between text-2xs text-secondary/75">
+      <div aria-hidden="true" className="mt-1.5 flex justify-between text-2xs text-secondary/75 pocket:portrait:hidden">
         <span>{scale[0]}</span>
         <span>{scale[1]}</span>
       </div>
