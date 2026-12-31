@@ -80,7 +80,8 @@ export function TextButton({ pressed, disabled, onClick, children }: TextButtonP
 
 interface TabsProps<T extends string> {
   label: string
-  value: T
+  /** Null while none of the views is in use. */
+  value: T | null
   options: readonly { value: T; text: string }[]
   /** A filled pill in place of an underline. */
   pill?: boolean

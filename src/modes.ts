@@ -29,5 +29,19 @@ export const INITIAL_SURFACE: SurfaceView = {
   choice: null,
 }
 
+/** What the orbit scene can leave out. */
+export type OrbitLayer = 'path' | 'plane' | 'grid' | 'shadow' | 'sunlight' | 'distance'
+
+export const ORBIT_LAYERS: readonly { value: OrbitLayer; text: string }[] = [
+  { value: 'path', text: 'Orbital path' },
+  { value: 'plane', text: 'Reference plane' },
+  { value: 'grid', text: 'Orbital grid' },
+  { value: 'shadow', text: 'Earth’s shadow' },
+  { value: 'sunlight', text: 'Sunlight' },
+  { value: 'distance', text: 'Distances' },
+]
+
+export const INITIAL_ORBIT_LAYERS: readonly OrbitLayer[] = ['path', 'plane', 'grid', 'shadow', 'sunlight']
+
 /** Null follows the sign that the Moon is in. */
 export type ChosenSign = SignName | null

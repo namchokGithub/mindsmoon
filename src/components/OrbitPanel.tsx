@@ -3,6 +3,8 @@ import { getYearEvents, type EclipseType } from '../astronomy/events'
 import type { DayPhase, MoonState } from '../astronomy/moon'
 import { getOrbitGeometry } from '../astronomy/orbit'
 import { describeEclipse, formatAngle, formatDistance, formatIllumination, formatInstantDate } from '../format'
+import { ORBIT_LAYERS, type OrbitLayer } from '../modes'
+import { TextButton } from './controls'
 import { Fact, Facts } from './Fact'
 import { MoonIcon } from './MoonIcon'
 
@@ -29,9 +31,11 @@ interface OrbitPanelProps {
   moment: Date
   phase: DayPhase
   state: MoonState
+  layers: readonly OrbitLayer[]
+  onLayersChange: (layers: readonly OrbitLayer[]) => void
 }
 
-export default function OrbitPanel({ moment, phase, state }: OrbitPanelProps) {
+export default function OrbitPanel({ moment, phase, state, layers, onLayersChange }: OrbitPanelProps) {
   const time = moment.getTime()
   const orbit = useMemo(() => getOrbitGeometry(new Date(time)), [time])
   const { nextFullMoon } = state
@@ -53,23 +57,43 @@ export default function OrbitPanel({ moment, phase, state }: OrbitPanelProps) {
           <Fact term="Moon’s height">
             {Math.abs(orbit.moonLatitude).toFixed(1)}° {side(orbit.moonLatitude)}
           </Fact>
-          <Fact term="Sun to crossing">{orbit.sunToNode.toFixed(0)}°</Fact>
+          <Fact term="Sun to node">{orbit.sunToNode.toFixed(0)}°</Fact>
         </Facts>
+      </div>
+      <div role="group" aria-label="Show in the drawing" className="mt-3 -ml-1 flex flex-wrap gap-1">
+        {ORBIT_LAYERS.map(({ value, text }) => {
+          const on = layers.includes(value)
+          return (
+            <TextButton
+              key={value}
+              pressed={on}
+              onClick={() => onLayersChange(on ? layers.filter((other) => other !== value) : [...layers, value])}
+            >
+              {text}
+            </TextButton>
+          )
+        })}
       </div>
       <h3 className="mt-4 type-heading">Why not an eclipse every month?</h3>
       <p className="mt-1 text-sm text-primary">
-        The Moon’s path is tilted, so it usually passes above or below the Earth’s shadow. An eclipse needs a new or full
-        moon near a crossing point, when the Sun lines up with it.
+        The Moon’s path is tilted, so it usually passes above or below the Earth’s shadow. It crosses the plane of the
+        Earth’s orbit, the ecliptic, at two nodes: northward at the ascending node, southward at the descending one. An
+        eclipse needs a new or full moon near a node.
       </p>
       <p className="mt-2 text-sm text-primary">
         At the full moon of {formatInstantDate(nextFullMoon)} the Moon is {Math.abs(latitudeAtFull).toFixed(1)}°{' '}
-        {side(latitudeAtFull)} of the Earth’s orbital plane.{' '}
+        {side(latitudeAtFull)} of the ecliptic.{' '}
         {eclipse ? `That is close enough for a ${describeEclipse(eclipse).toLowerCase()}.` : 'It misses the shadow, so there is no eclipse.'}
       </p>
       <p className="mt-3 text-xs text-secondary">
-        Not to scale. The Earth and the Moon are drawn 10 times too large, and the Sun is off to the right, about{' '}
-        {Math.round(149_597_871 / state.distanceKm / 10) * 10} times farther than the Moon. Angles and the path are
-        calculated. The clouds are only an example.
+        The Earth and the Moon are drawn 10 times too large. The path, its tilt, the nodes, all distances and the width
+        of the shadow are calculated and to scale. The path is bright north of the ecliptic and dim south of it. Its
+        ends do not meet, because the orbit shifts within a month.
+      </p>
+      <p className="mt-2 text-xs text-secondary">
+        The grid has a ring each 100,000 km and counts angles from the Sun, which is off to the right, about{' '}
+        {Math.round(149_597_871 / state.distanceKm / 10) * 10} times farther than the Moon. The clouds and the glow of the
+        air are only illustrations, and so are the colours of the shadow.
       </p>
     </>
   )

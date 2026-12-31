@@ -51,10 +51,12 @@ import { YearTimeline } from "./components/YearTimeline";
 import { ErrorBoundary } from "./error-boundary";
 import { toBuddhistYear } from "./format";
 import {
+  INITIAL_ORBIT_LAYERS,
   INITIAL_SURFACE,
   MODES,
   type ChosenSign,
   type Mode,
+  type OrbitLayer,
   type SurfaceView,
 } from "./modes";
 import { guessPlace } from "./places";
@@ -107,6 +109,8 @@ export function App() {
   const [sheet, setSheet] = useState<SheetName | null>(null);
   const [mode, setMode] = useState<Mode>("moon");
   const [surface, setSurface] = useState<SurfaceView>(INITIAL_SURFACE);
+  const [orbitLayers, setOrbitLayers] =
+    useState<readonly OrbitLayer[]>(INITIAL_ORBIT_LAYERS);
   const [sign, setSign] = useState<ChosenSign>(null);
   const [perspective, setPerspective] = useState<Perspective>("earth");
   const [birthday, setBirthday] = useState<CalendarDate>({
@@ -248,7 +252,13 @@ export function App() {
   const stages: Record<Mode, () => ReactNode> = {
     moon: renderMoon,
     surface: renderMoon,
-    orbit: () => <OrbitStage moment={moment} glideSeconds={glideSeconds} />,
+    orbit: () => (
+      <OrbitStage
+        moment={moment}
+        layers={orbitLayers}
+        glideSeconds={glideSeconds}
+      />
+    ),
     zodiac: () => (
       <ZodiacStage
         moment={moment}
@@ -267,7 +277,15 @@ export function App() {
       />,
   };
   const panels: Record<Exclude<Mode, "moon">, () => ReactNode> = {
-    orbit: () => <OrbitPanel moment={moment} phase={phase} state={state} />,
+    orbit: () => (
+      <OrbitPanel
+        moment={moment}
+        phase={phase}
+        state={state}
+        layers={orbitLayers}
+        onLayersChange={setOrbitLayers}
+      />
+    ),
     zodiac: () => (
       <ZodiacPanel
         moment={moment}
