@@ -29,6 +29,7 @@ const ASPECTS: readonly CardAspect[] = ['1:1', '4:5', '9:16', '16:9']
 const PREVIEW_SCALE = 0.5
 
 const CAN_NATIVE_SHARE = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+const CAN_COPY_IMAGE = typeof ClipboardItem === 'function' && typeof navigator.clipboard?.write === 'function'
 
 interface ShareSheetProps {
   moment: Date
@@ -118,6 +119,21 @@ export function ShareSheet({ moment, birthday = false, onClose }: ShareSheetProp
     }
   }
 
+  const copyImage = async () => {
+    if (exporting) return
+    setExporting(true)
+    setStatus('')
+    try {
+      // Safari only allows the write during the click, so it gets the picture as a promise.
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': renderCardPng(moment, options) })])
+      setStatus('Image copied.')
+    } catch {
+      setStatus('Could not copy the image. Use Download PNG instead.')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const nativeShare = async () => {
     if (!CAN_NATIVE_SHARE || exporting) return
     setExporting(true)
@@ -129,7 +145,8 @@ export function ShareSheet({ moment, birthday = false, onClose }: ShareSheetProp
         type: 'image/png',
       })
       if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-        await navigator.share({ title, files: [file] })
+        // Without a title: Chrome on macOS shares it as an item of its own, next to the picture.
+        await navigator.share({ files: [file] })
       } else if (!birthday) {
         await navigator.share({ title, url: link })
       } else {
@@ -243,8 +260,19 @@ export function ShareSheet({ moment, birthday = false, onClose }: ShareSheetProp
           </span>
         )}
       </button>
-      {(!birthday || CAN_NATIVE_SHARE) && (
-        <div className={`grid gap-2 pocket:flex ${!birthday && CAN_NATIVE_SHARE ? 'grid-cols-2' : 'grid-cols-1'}`}>
+      {(!birthday || CAN_COPY_IMAGE || CAN_NATIVE_SHARE) && (
+        <div className="grid auto-cols-fr grid-flow-col gap-2 pocket:flex">
+          {/* Phones have no room for a fourth button, and share straight into an app. */}
+          {CAN_COPY_IMAGE && (
+            <button
+              type="button"
+              disabled={card !== 'ready' || exporting}
+              onClick={() => void copyImage()}
+              className={`${secondary} pocket:hidden`}
+            >
+              Copy image
+            </button>
+          )}
           {!birthday && (
             <button type="button" onClick={() => void copyLink()} className={secondary}>
               {copied ? 'Copied' : 'Copy link'}
