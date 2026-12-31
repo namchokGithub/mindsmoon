@@ -12,7 +12,8 @@ import {
   type CardTemplate,
 } from '../share-card'
 import { formatShareLink, toIsoDate } from '../share-link'
-import { Icon, ICONS, Switch, Tabs } from './controls'
+import { Switch, Tabs } from './controls'
+import { ShareIcon } from './icons'
 import { Sheet } from './Sheet'
 
 const TEMPLATES: readonly { value: CardTemplate; text: string }[] = [
@@ -241,7 +242,7 @@ export function ShareSheet({ moment, birthday = false, onClose }: ShareSheetProp
                     onClick={() => void nativeShare()}
                     className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-elevated/50 px-4 text-sm font-medium text-highlight transition-colors hover:bg-elevated disabled:cursor-default disabled:opacity-40"
                   >
-                    <Icon path={ICONS.share} />
+                    <ShareIcon size={18} />
                     <span>Share</span>
                   </button>
                 )}

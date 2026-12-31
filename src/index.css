@@ -7,6 +7,30 @@
 /* A drawing in a small stage. It then shows less, and larger. */
 @custom-variant compact (@container (max-width: 30rem) or (max-height: 30rem));
 
+/*
+  A part of an icon while the button or link around it is pointed at, or reached with the keyboard, and
+  the icon while it is pressed. Neither applies to a disabled button, or with reduced motion.
+*/
+@custom-variant icon-hover {
+  @media (prefers-reduced-motion: no-preference) {
+    :is(button, a):focus-visible:not(:disabled, [aria-disabled='true']) & {
+      @slot;
+    }
+    @media (hover: hover) {
+      :is(button, a):hover:not(:disabled, [aria-disabled='true']) & {
+        @slot;
+      }
+    }
+  }
+}
+@custom-variant icon-press {
+  @media (prefers-reduced-motion: no-preference) {
+    :is(button, a):active:not(:disabled, [aria-disabled='true']) & {
+      @slot;
+    }
+  }
+}
+
 /* Built by scripts/build-fonts.py. index.html preloads the two that every page needs. */
 @font-face {
   font-family: 'Space Grotesk';

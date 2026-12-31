@@ -12,6 +12,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentType,
   type ReactNode,
 } from "react";
 import {
@@ -29,12 +30,20 @@ import { BirthdaySheet } from "./components/BirthdaySheet";
 import { CalendarPanel } from "./components/CalendarPanel";
 import { CompareSheet } from "./components/CompareSheet";
 import {
-  Icon,
   IconButton,
   ICONS,
   Tabs,
   TextButton,
 } from "./components/controls";
+import {
+  BirthdayIcon,
+  CompareIcon,
+  EventsIcon,
+  LearnIcon,
+  ShareIcon,
+  SoundIcon,
+  type IconProps,
+} from "./components/icons";
 import { CycleSheet } from "./components/CycleSheet";
 import { EventsSheet } from "./components/EventsSheet";
 import { LearnSheet } from "./components/LearnSheet";
@@ -86,16 +95,16 @@ type SheetName =
   | "compare"
   | "share";
 
-const TOOLS: readonly { sheet: SheetName; text: string; icon: string }[] = [
-  { sheet: "events", text: "Events", icon: ICONS.events },
-  { sheet: "birthday", text: "Birthday", icon: ICONS.birthday },
-  { sheet: "compare", text: "Compare", icon: ICONS.compare },
-  { sheet: "share", text: "Share", icon: ICONS.share },
-  { sheet: "learn", text: "Learn", icon: ICONS.learn },
+const TOOLS: readonly { sheet: SheetName; text: string; Icon: ComponentType<IconProps> }[] = [
+  { sheet: "events", text: "Events", Icon: EventsIcon },
+  { sheet: "birthday", text: "Birthday", Icon: BirthdayIcon },
+  { sheet: "compare", text: "Compare", Icon: CompareIcon },
+  { sheet: "share", text: "Share", Icon: ShareIcon },
+  { sheet: "learn", text: "Learn", Icon: LearnIcon },
 ];
 
 const TOOL_CLASS =
-  "flex h-10 min-w-8 items-center justify-center gap-2 rounded-full px-2 text-sm font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight min-[22.5rem]:min-w-9 sm:min-w-10 md:px-3";
+  "flex h-10 min-w-8 items-center justify-center gap-1.5 rounded-full px-1.5 text-sm font-medium text-primary transition-colors hover:bg-elevated hover:text-highlight min-[22.5rem]:min-w-9 sm:min-w-10 md:has-[span]:px-2.75";
 
 export function App() {
   const { today, timeZone } = useLocalDay();
@@ -387,10 +396,10 @@ export function App() {
                 aria-label="Music"
                 onClick={music.toggle}
                 className={TOOL_CLASS}>
-                <Icon path={music.playing ? ICONS.musicOn : ICONS.musicOff} />
+                <SoundIcon muted={!music.playing} />
                 {/* <span className="max-md:hidden">Music</span> */}
               </button>
-              {TOOLS.map(({ sheet: name, text, icon }) => (
+              {TOOLS.map(({ sheet: name, text, Icon }) => (
                 <button
                   key={name}
                   type="button"
@@ -401,7 +410,7 @@ export function App() {
                     setSheet(name);
                   }}
                   className={TOOL_CLASS}>
-                  <Icon path={icon} />
+                  <Icon />
                   <span className="max-md:hidden">{text}</span>
                 </button>
               ))}

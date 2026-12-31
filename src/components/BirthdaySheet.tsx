@@ -12,6 +12,7 @@ import { getDayPhase, getMoonState, type PhaseName } from '../astronomy/moon'
 import { formatDate, formatDistance, formatIllumination, formatWeekday } from '../format'
 import { useReducedMotion } from '../use-reduced-motion'
 import { Icon, ICONS } from './controls'
+import { CompareIcon, ShareIcon } from './icons'
 import { Facts } from './Fact'
 import { MoonDisc } from './MoonDisc'
 import { MoonIcon } from './MoonIcon'
@@ -197,7 +198,7 @@ export function BirthdaySheet({
               onClick={() => onShare(noon)}
               className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-elevated/50 px-3 text-sm font-medium text-highlight transition-colors hover:bg-elevated"
             >
-              <Icon path={ICONS.share} />
+              <ShareIcon size={18} />
               <span>Share My Moon</span>
             </button>
             <button
@@ -205,7 +206,7 @@ export function BirthdaySheet({
               onClick={() => onCompare(birthday)}
               className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-border bg-elevated/50 px-3 text-sm font-medium text-highlight transition-colors hover:bg-elevated"
             >
-              <Icon path={ICONS.compare} />
+              <CompareIcon size={18} />
               <span>Compare today</span>
             </button>
           </div>
