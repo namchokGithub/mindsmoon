@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { DataTexture, ShaderMaterial, SRGBColorSpace, Texture, Vector3, type Camera, type Group } from 'three'
-import { easeStep, MAX_FRAME_SECONDS } from './camera-moves'
+import { easeStep, GLIDE_STEPS, MAX_FRAME_SECONDS } from './camera-moves'
 import { flightStep } from './flight'
 import type { MoonSurface } from './moon-textures'
 import { shortTurn, turnFrame, type ViewFrame } from './view-frame'
@@ -214,8 +214,9 @@ export function Moon({ surface, frame, animate, glideSeconds, flightSeconds, eve
   useEffect(() => invalidate(), [frame, evenLight, onDrawn, invalidate])
 
   const leftover = useRef(0)
-  useEffect(() => {
-    leftover.current = glideSeconds
+  // Before the next frame, which would otherwise find no time left and jump to the new target.
+  useLayoutEffect(() => {
+    leftover.current = glideSeconds * GLIDE_STEPS
   }, [frame, glideSeconds])
   const flown = useRef(0)
   useEffect(() => {

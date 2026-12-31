@@ -207,13 +207,22 @@ export function App() {
     [show],
   );
 
+  /** When the next step of playback belongs, so that the time a step takes to draw does not add up. */
+  const due = useRef(0);
   useEffect(() => {
-    if (!playing) return;
+    if (!playing) {
+      due.current = 0;
+      return;
+    }
+    const now = performance.now();
+    const latest = now + 1000 / speed;
+    const at = due.current ? Math.min(Math.max(due.current, now), latest) : latest;
     const timer = setTimeout(() => {
+      due.current = at + 1000 / speed;
       const next = travel(journey, interval, 1);
       if (next) go(next);
       else setPlaying(false);
-    }, 1000 / speed);
+    }, at - now);
     return () => clearTimeout(timer);
   }, [playing, journey, interval, speed, go]);
 

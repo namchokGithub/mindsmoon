@@ -1,11 +1,11 @@
 import { Line, useTexture } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { AdditiveBlending, BackSide, FrontSide, MathUtils, Matrix4, Quaternion, SRGBColorSpace, Vector3, type Group, type Texture } from 'three'
 import earthMap from '../assets/earth-2k.avif'
 import moonMap from '../assets/moon-color-2k.avif'
 import { getMoonPosition, type OrbitGeometry, type OrbitPoint } from '../astronomy/orbit'
-import { easeStep, MAX_FRAME_SECONDS } from '../viewer/camera-moves'
+import { easeStep, GLIDE_STEPS, MAX_FRAME_SECONDS } from '../viewer/camera-moves'
 import { shortTurn } from '../viewer/view-frame'
 import { EARTH_RADIUS, MOON_RADIUS, token, toScene, UNITS_PER_KM } from './scale'
 
@@ -59,8 +59,9 @@ export function Bodies({ orbit, animate, glideSeconds, turning, toMoon, toPlane 
   }, [orbit])
   const shown = useRef({ time: target.time, place: { ...target.place }, spin: target.spin.clone() })
   const leftover = useRef(0)
-  useEffect(() => {
-    leftover.current = glideSeconds
+  // Before the next frame, which would otherwise find no time left and jump to the new target.
+  useLayoutEffect(() => {
+    leftover.current = glideSeconds * GLIDE_STEPS
     invalidate()
   }, [target, glideSeconds, invalidate])
 

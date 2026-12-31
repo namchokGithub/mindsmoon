@@ -84,6 +84,9 @@ const RATE = 6
 /** After an idle spell the first frame reports the whole idle time, which would skip the motion. */
 export const MAX_FRAME_SECONDS = 1 / 30
 
+/** How long a glide of playback lasts, in steps. Longer than one, so that it still moves when the next step comes. */
+export const GLIDE_STEPS = 1.5
+
 /** The share of the remaining way to cover in a frame, or all of it without animation. */
 export const easeStep = (animate: boolean, delta: number, rate = RATE) =>
   animate ? 1 - Math.exp(-rate * Math.min(delta, MAX_FRAME_SECONDS)) : 1
