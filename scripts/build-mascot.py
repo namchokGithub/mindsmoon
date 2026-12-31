@@ -4,7 +4,7 @@
 # ///
 """Rebuild src/assets/mascot.json and mascot.webp from the Lottie file with its picture inside.
 
-    uv run scripts/build-mascot.py public/lottie-v2.json
+    uv run scripts/build-mascot.py scripts/mascot/lottie-v2.json
 
 The picture is a PNG in base64, most of a megabyte. Apart from the animation and as WebP it is a
 tenth of that, and it can stand in for the animation while the player loads.
