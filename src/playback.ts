@@ -17,6 +17,9 @@ export type Interval = (typeof INTERVALS)[number]
 export const SPEEDS = [1, 2, 4, 8] as const
 export type Speed = (typeof SPEEDS)[number]
 
+/** How long a glide of playback lasts, in steps. Longer than one, so that it still moves when the next step comes. */
+export const GLIDE_STEPS = 1.5
+
 /**
  * A place in time, as whole steps from where the journey began. Counting from the origin keeps its
  * day and clock time, where stepping from the last stop would lose them for good at the first

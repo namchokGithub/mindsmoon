@@ -13,11 +13,13 @@ import {
 } from '../astronomy/zodiac'
 import { formatAngle } from '../format'
 import type { ChosenSign } from '../modes'
+import { GLIDE_STEPS } from '../playback'
 import { IconButton, ICONS } from './controls'
 import { InstrumentFrame, InstrumentTooltip } from './Instrument'
 import { HALF, point, ringPath } from './instrument-geometry'
 import { MoonShape } from './MoonIcon'
 import { SCALE, SIGNS, STARS, toChartRadius } from './zodiac-geometry'
+import { useGlide } from './use-glide'
 import {
   ConstellationRing,
   DegreeScale,
@@ -74,12 +76,22 @@ export default function ZodiacStage(props: ZodiacStageProps) {
           >
             <InstrumentFrame />
             <StarChart year={year} />
-            <LitFigure year={year} name={moon.constellation} />
+            <AnimatePresence initial={false}>
+              <m.g
+                key={moon.constellation}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.4 }}
+              >
+                <LitFigure year={year} name={moon.constellation} />
+              </m.g>
+            </AnimatePresence>
             <ConstellationRing year={year} onTarget={setTarget} />
             <DegreeScale />
             {signs ? (
               <>
-                <Highlight sign={active} />
+                <Highlight sign={active} glideSeconds={glideSeconds} />
                 <SignRing active={active} moonSign={moonSign} onChoose={onChoose} onTarget={setTarget} />
               </>
             ) : (
@@ -91,10 +103,10 @@ export default function ZodiacStage(props: ZodiacStageProps) {
             <Marker {...moon} glideSeconds={glideSeconds} className="text-primary" onHover={(on) => setTarget(on ? { kind: 'moon' } : null)}>
               <circle r="12.5" className="fill-background stroke-current" strokeWidth="0.75" />
               <g transform="scale(0.2)">
-                <MoonShape illumination={illumination} waxing={waxing} textured />
+                <GlidingMoon illumination={illumination} waxing={waxing} glideSeconds={glideSeconds} />
               </g>
             </Marker>
-            <Centre moon={moon} sign={signs ? active : null} />
+            <Centre moon={moon} sign={signs ? active : null} glideSeconds={glideSeconds} />
           </svg>
           {target && (signs || target.kind !== 'sign') && (
             <Tooltip target={target} positions={positions} year={year} signs={signs} illumination={illumination} />
@@ -126,7 +138,7 @@ function PhoneControls({ sign, moonSign, constellation, onChoose }: PhoneControl
       {sign && (
         <div className="flex items-center rounded-full bg-background/85">
           <IconButton label="Previous sign" icon={ICONS.previous} onClick={() => turn(-1)} />
-          <p aria-live="polite" className="w-40 text-center text-sm font-medium text-highlight">
+          <p aria-live="polite" className="w-48 text-center text-sm whitespace-nowrap font-medium text-highlight">
             {sign}
             {sign === moonSign && <span className="font-normal text-secondary">, with the Moon</span>}
           </p>
@@ -137,14 +149,18 @@ function PhoneControls({ sign, moonSign, constellation, onChoose }: PhoneControl
   )
 }
 
-/** A pane of light over one sign. It travels around the ring to the next. */
-function Highlight({ sign }: { sign: SignName }) {
+/** A pane of light over one sign. It travels around the ring to the next, at an even pace while time runs. */
+function Highlight({ sign, glideSeconds }: { sign: SignName; glideSeconds: number }) {
   const angle = useUnbrokenAngle(TROPICAL_SIGNS.indexOf(sign) * SIGN_DEGREES)
   return (
     <path
       d={ringPath(0.4, SIGN_DEGREES - 0.4, { inner: SIGNS.inner + 1.5, outer: SIGNS.outer - 1 })}
-      style={{ rotate: `${-angle}deg` }}
-      className="fill-celestial/12 stroke-celestial/80 transition-[rotate] duration-500 ease-out motion-reduce:transition-none"
+      style={{
+        rotate: `${-angle}deg`,
+        // As fast as the Moon, which it would otherwise lose in long steps.
+        transition: glideSeconds ? `rotate ${Math.min(glideSeconds * GLIDE_STEPS, 0.5)}s linear` : 'rotate 0.5s ease-out',
+      }}
+      className="fill-celestial/12 stroke-celestial/80 motion-reduce:transition-none!"
       strokeWidth="1"
       strokeLinejoin="round"
     />
@@ -170,6 +186,19 @@ function SunFace() {
   )
 }
 
+interface GlidingMoonProps {
+  illumination: number
+  waxing: boolean
+  glideSeconds: number
+}
+
+/** The lit part changes through the phases between, as an angle that keeps growing from one new moon to the next. */
+function GlidingMoon({ illumination, waxing, glideSeconds }: GlidingMoonProps) {
+  const half = (Math.acos(1 - 2 * illumination) * 180) / Math.PI
+  const angle = normalizeDegrees(useGlide(useUnbrokenAngle(waxing ? half : 360 - half), glideSeconds))
+  return <MoonShape illumination={(1 - Math.cos((angle * Math.PI) / 180)) / 2} waxing={angle < 180} textured />
+}
+
 interface MarkerProps {
   longitude: number
   latitude: number
@@ -181,27 +210,24 @@ interface MarkerProps {
 
 /** A body at its place on the chart, with a hand to the scale. It glides along the wheel, never across it. */
 function Marker({ longitude, latitude, glideSeconds, className, onHover, children }: MarkerProps) {
-  const angle = useUnbrokenAngle(longitude)
-  const radius = toChartRadius(latitude)
-  const transition = glideSeconds ? `rotate ${glideSeconds}s linear` : 'rotate 0.5s ease-out'
+  const angle = useGlide(useUnbrokenAngle(longitude), glideSeconds)
+  const radius = useGlide(toChartRadius(latitude), glideSeconds)
   const tip = SCALE.inner + 1
   return (
-    <g style={{ rotate: `${-angle}deg`, transition }} className={`${className} motion-reduce:transition-none!`}>
+    <g transform={`rotate(${-angle})`} className={className}>
       <g className="pointer-events-none">
         <line x1={-radius - 14} x2={-tip} className="stroke-current" strokeWidth="0.9" />
         <path d={`M${-tip + 7}-2.5 ${-tip} 0 ${-tip + 7} 2.5Z`} className="fill-current" />
       </g>
       <g transform={`translate(${-radius} 0)`} onPointerEnter={() => onHover(true)} onPointerLeave={() => onHover(false)}>
-        <g style={{ rotate: `${angle}deg`, transition }} className="motion-reduce:transition-none!">
-          {children}
-        </g>
+        <g transform={`rotate(${angle})`}>{children}</g>
       </g>
     </g>
   )
 }
 
 /** The sign to read about, or without signs the constellation behind the Moon. */
-function Centre({ moon, sign }: { moon: ZodiacPositions['moon']; sign: SignName | null }) {
+function Centre({ moon, sign, glideSeconds }: { moon: ZodiacPositions['moon']; sign: SignName | null; glideSeconds: number }) {
   const place = toSignPosition(moon.longitude)
   const start = sign ? TROPICAL_SIGNS.indexOf(sign) * SIGN_DEGREES : 0
   const range = sign && sign !== place.sign ? `${start}° to ${start + SIGN_DEGREES}°` : null
@@ -213,7 +239,8 @@ function Centre({ moon, sign }: { moon: ZodiacPositions['moon']; sign: SignName 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.25 }}
+          // Over before the next step, or names would pile up on each other.
+          transition={{ duration: Math.min(glideSeconds / 2 || 0.25, 0.25) }}
         >
           {sign && (
             <g className="text-celestial">

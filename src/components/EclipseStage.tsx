@@ -1,3 +1,4 @@
+import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import {
@@ -46,10 +47,6 @@ export default function EclipseStage({ moment, glideSeconds, onMoment }: Eclipse
   const time = new Date(now)
   const during = isDuring(shown, time)
   const stage = during ? stageAt(shown, time) : null
-  const view = getShadowView(during ? time : shown.peak)
-  const path = useMemo(() => getEclipsePath(shown), [shown])
-  const contacts = useMemo(() => placeContacts(shown), [shown])
-  const picture = useFullMoon(shown.peak)
   /** The button that opens an eclipse gives way to the track, which then takes its focus. */
   const focusTrack = useRef(false)
   const seek = useCallback((contact: Date) => onMoment(contact), [onMoment])
@@ -73,10 +70,11 @@ export default function EclipseStage({ moment, glideSeconds, onMoment }: Eclipse
           >
             <InstrumentFrame />
             <DirectionScale />
-            <Shadows eclipse={shown} stage={stage} />
-            <Trajectory path={path} now={during ? now : null} view={view} />
-            <ContactPoints contacts={contacts} describe={describeContact} onSeek={seek} onTarget={setTarget} />
-            <ShadedMoon view={view} picture={picture} faint={!during} />
+            <AnimatePresence initial={false}>
+              <m.g key={shown.peak.getTime()} {...FADE}>
+                <EclipseDrawing eclipse={shown} now={during ? now : null} stage={stage} onSeek={seek} onTarget={setTarget} />
+              </m.g>
+            </AnimatePresence>
           </svg>
           {target && (
             <InstrumentTooltip
@@ -127,6 +125,42 @@ export default function EclipseStage({ moment, glideSeconds, onMoment }: Eclipse
         <IconButton label="Next eclipse" icon={ICONS.next} tooltipEnd disabled={!next} onClick={() => next && onMoment(next)} />
       </div>
     </div>
+  )
+}
+
+const FADE = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0, pointerEvents: 'none' },
+  transition: { duration: 0.35 },
+} as const
+
+interface EclipseDrawingProps {
+  eclipse: LunarEclipse
+  /** Null outside the eclipse, which shows it at its greatest. */
+  now: number | null
+  stage: ReturnType<typeof stageAt>
+  onSeek: (time: Date) => void
+  onTarget: (contact: ContactPlace | null) => void
+}
+
+/** Everything that belongs to one eclipse. It keeps its own picture, so that it can fade out whole. */
+function EclipseDrawing({ eclipse, now, stage, onSeek, onTarget }: EclipseDrawingProps) {
+  const view = getShadowView(now === null ? eclipse.peak : new Date(now))
+  const path = useMemo(() => getEclipsePath(eclipse), [eclipse])
+  const contacts = useMemo(() => placeContacts(eclipse), [eclipse])
+  const picture = useFullMoon(eclipse.peak)
+  return (
+    <>
+      <Shadows eclipse={eclipse} stage={stage} />
+      <Trajectory path={path} now={now} view={view} />
+      <ContactPoints contacts={contacts} describe={describeContact} onSeek={onSeek} onTarget={onTarget} />
+      <AnimatePresence initial={false}>
+        <m.g key={now === null ? 'greatest' : 'now'} {...FADE}>
+          <ShadedMoon view={view} picture={picture} faint={now === null} />
+        </m.g>
+      </AnimatePresence>
+    </>
   )
 }
 

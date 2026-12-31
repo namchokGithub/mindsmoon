@@ -5,7 +5,8 @@ import { AdditiveBlending, BackSide, FrontSide, MathUtils, Matrix4, Quaternion, 
 import earthMap from '../assets/earth-2k.avif'
 import moonMap from '../assets/moon-color-2k.avif'
 import { getMoonPosition, type OrbitGeometry, type OrbitPoint } from '../astronomy/orbit'
-import { easeStep, GLIDE_STEPS, MAX_FRAME_SECONDS } from '../viewer/camera-moves'
+import { GLIDE_STEPS } from '../playback'
+import { easeStep, MAX_FRAME_SECONDS } from '../viewer/camera-moves'
 import { shortTurn } from '../viewer/view-frame'
 import { EARTH_RADIUS, MOON_RADIUS, token, toScene, UNITS_PER_KM } from './scale'
 

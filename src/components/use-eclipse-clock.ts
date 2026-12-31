@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isDuring, type LunarEclipse } from '../astronomy/eclipse'
+import { GLIDE_STEPS } from '../playback'
 import { useReducedMotion } from '../use-reduced-motion'
 
 const MINUTE = 60_000
@@ -50,19 +51,20 @@ export function useEclipseClock(eclipse: LunarEclipse, moment: Date, glideSecond
     setPlaying(false)
     reported.current = target
     if (target === shown.current) return
-    const from = shown.current
-    // From outside the eclipse there is no path to follow.
+    // From outside the eclipse there is no path to follow. Playback comes in at the nearer end of it.
+    const from = glideSeconds ? Math.min(Math.max(shown.current, start), end) : shown.current
     if (!animate || !isDuring(eclipse, new Date(from)) || !isDuring(eclipse, moment)) {
       show(target)
       return
     }
-    const seconds = glideSeconds || SEEK_SECONDS
+    const seconds = glideSeconds * GLIDE_STEPS || SEEK_SECONDS
     let request = requestAnimationFrame(function seek(frame) {
-      const share = Math.min((frame - began) / 1000 / seconds, 1)
+      const share = Math.min(Math.max((frame - began) / 1000 / seconds, 0), 1)
       show(from + (target - from) * (glideSeconds ? share : 1 - (1 - share) ** 3))
       if (share < 1) request = requestAnimationFrame(seek)
     })
-    const began = performance.now()
+    // The time of the frame on screen, so that the next one already moves.
+    const began = Number(document.timeline.currentTime)
     return () => cancelAnimationFrame(request)
     // Only a new moment starts a move. The rest is read when it does.
   }, [target])
