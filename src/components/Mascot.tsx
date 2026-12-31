@@ -36,7 +36,7 @@ export function Mascot({ className }: { className: string }) {
   }, [still])
 
   return (
-    <div role="img" aria-label="The MindsMoon mascot, a smiling blue slime with a crescent crown" className={`aspect-square ${className}`}>
+    <div role="img" aria-label="The MindsMoon mascot, a smiling silver slime with a crescent crown" className={`aspect-square ${className}`}>
       {/* Where the first frame of the animation draws it. */}
       <img
         src={picture}

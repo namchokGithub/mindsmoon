@@ -160,7 +160,7 @@ The app rounds distance to 100 km for this reason.
 | `scripts/build-mascot.py`               | Rebuilds the mascot in `src/assets/` from its Lottie file           |
 | `scripts/build-textures.py`             | Rebuilds the textures in `src/assets/` from the NASA originals      |
 
-To rebuild the textures, install [uv](https://docs.astral.sh/uv/) and run `uv run scripts/build-textures.py <download-dir>`. It downloads about 49 MB. `uv run scripts/build-fonts.py <download-dir>` does the same for the fonts in `src/assets/fonts/`. `uv run scripts/build-mascot.py public/lottie.json` takes the picture out of the mascot's Lottie file and stores it as WebP, which makes it a tenth of the size.
+To rebuild the textures, install [uv](https://docs.astral.sh/uv/) and run `uv run scripts/build-textures.py <download-dir>`. It downloads about 49 MB. `uv run scripts/build-fonts.py <download-dir>` does the same for the fonts in `src/assets/fonts/`. `uv run scripts/build-mascot.py public/lottie-v2.json` takes the picture out of the mascot's Lottie file and stores it as WebP, which makes it a tenth of the size.
 
 ## Credits
 
