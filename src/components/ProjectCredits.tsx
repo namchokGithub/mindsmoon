@@ -54,7 +54,7 @@ const SCIENTIFIC_ATTRIBUTIONS: readonly AttributionItem[] = [
   },
   {
     name: 'python-holidays (Thai lunar year table)',
-    purpose: 'Published Thai lunar calendar year types (1998–2029), cross-checked against Suriyayatra rules.',
+    purpose: 'Published Thai lunar calendar year types (1914–2029), checked against recorded and announced dates.',
     url: 'https://github.com/vacanza/holidays',
     license: 'MIT License',
   },

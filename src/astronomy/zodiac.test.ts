@@ -12,8 +12,8 @@ const NAMES: Record<string, string> = {
 }
 const apart = (a: number, b: number) => Math.abs(normalizeDegrees(a - b + 180) - 180)
 
-it('places the Moon and the Sun where JPL Horizons does, 1998 to 2100', () => {
-  expect(reference.horizonsEcliptic).toHaveLength(38)
+it('places the Moon and the Sun where JPL Horizons does, 1900 to 2100', () => {
+  expect(reference.horizonsEcliptic).toHaveLength(74)
   for (const { time, moon, sun } of reference.horizonsEcliptic) {
     const found = getZodiacPositions(new Date(time))
     // Forecasts of the Earth's slowing rotation differ. The gap grows evenly to 0.02° by 2100.

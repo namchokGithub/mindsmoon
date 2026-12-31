@@ -5,7 +5,7 @@ export interface CalendarDate {
   readonly day: number
 }
 
-export const MIN_YEAR = 1998
+export const MIN_YEAR = 1900
 export const MAX_YEAR = 2100
 export const MIN_DATE: CalendarDate = { year: MIN_YEAR, month: 1, day: 1 }
 export const MAX_DATE: CalendarDate = { year: MAX_YEAR, month: 12, day: 31 }

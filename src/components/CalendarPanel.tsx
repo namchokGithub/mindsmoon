@@ -15,7 +15,6 @@ import { Picker } from './Picker'
 const MONTH_OPTIONS = MONTH_NAMES.map((text, i) => ({ value: i + 1, text, shortText: text.slice(0, 3) }))
 const YEARS = Array.from({ length: MAX_YEAR - MIN_YEAR + 1 }, (_, i) => MIN_YEAR + i)
 const YEAR_OPTIONS = YEARS.map((value) => ({ value, text: String(value) }))
-const BUDDHIST_YEAR_OPTIONS = YEARS.map((value) => ({ value, text: String(toBuddhistYear({ year: value, month: 1 })) }))
 const VIEWS = [
   { value: 'month', text: 'Month' },
   { value: 'year', text: 'Year' },
@@ -62,7 +61,7 @@ export function CalendarPanel(props: CalendarPanelProps) {
           label={thai ? 'Year, Buddhist Era' : 'Year'}
           columns={5}
           value={selected.year}
-          options={thai ? BUDDHIST_YEAR_OPTIONS : YEAR_OPTIONS}
+          options={thai ? YEARS.map((value) => ({ value, text: String(toBuddhistYear({ year: value, month: selected.month })) })) : YEAR_OPTIONS}
           onChange={(year) => onSelect(withMonth(selected, year, selected.month))}
         />
         <IconButton

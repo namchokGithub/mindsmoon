@@ -6,14 +6,23 @@ import type { CalendarDate } from '../astronomy/calendar-date'
  * repeats month 8. The authorities choose the type, so no formula gives it for certain.
  *
  * These years come from the table in python-holidays (MIT), copied there from the printed
- * 1757–2157 almanac and corrected against official holidays. For 1998 to 2029 they agree with the
- * traditional Suriyayatra rules, except that 2014 was published as a normal year. From 2030 the
- * two disagree, by up to a month, so this module stops there.
+ * 1757–2157 almanac and corrected against official holidays. It starts with 1914. For 1998 to 2029
+ * the traditional Suriyayatra rules agree, except that 2014 was published as a normal year. Before
+ * 1998 the rules often put the extra day in another year, and birth and ordination dates recorded
+ * with their lunar day side with the table. From 2030 the two disagree with nothing to settle it, so this module stops there.
  */
-const EXTRA_DAY_YEARS = new Set([2000, 2005, 2009, 2016, 2020, 2025])
-const EXTRA_MONTH_YEARS = new Set([1999, 2002, 2004, 2007, 2010, 2012, 2015, 2018, 2021, 2023, 2026, 2029])
+const EXTRA_DAY_YEARS = new Set([
+  1914, 1917, 1925, 1929, 1933, 1936, 1945, 1949, 1952, 1957, 1963, 1970, 1973, 1979,
+  1987, 1990, 1997, 2000, 2005, 2009, 2016, 2020, 2025,
+])
+const EXTRA_MONTH_YEARS = new Set([
+  1915, 1918, 1920, 1923, 1926, 1928, 1931, 1934, 1937, 1939, 1942, 1944, 1947, 1950,
+  1953, 1956, 1958, 1961, 1964, 1966, 1969, 1972, 1975, 1977, 1980, 1983, 1985, 1988,
+  1991, 1993, 1996, 1999, 2002, 2004, 2007, 2010, 2012, 2015, 2018, 2021, 2023, 2026,
+  2029,
+])
 
-export const THAI_LUNAR_FIRST_YEAR = 1998
+export const THAI_LUNAR_FIRST_YEAR = 1914
 export const THAI_LUNAR_LAST_YEAR = 2029
 /** Official holidays are announced this far. Later dates follow the almanac and can still change. */
 export const THAI_LUNAR_ANNOUNCED_YEAR = 2027
@@ -32,8 +41,8 @@ export interface ThaiLunarDate {
 }
 
 const MS_PER_DAY = 86_400_000
-/** 1 waxing, month 1 of the lunar year that contains most of 1998. */
-const FIRST_NEW_YEAR = Date.UTC(1997, 10, 30) / MS_PER_DAY
+/** 1 waxing, month 1 of the lunar year that contains most of 1914. */
+const FIRST_NEW_YEAR = Date.UTC(1913, 10, 28) / MS_PER_DAY
 
 interface LunarMonth {
   readonly month: number
@@ -66,8 +75,11 @@ const MONTH_TABLE = (() => {
   return table
 })()
 
+/** The Thai Sangha introduced Asalha Bucha in 1958. The older festivals have no such limit. */
+const FIRST_ASALHA_BUCHA = 1958
+
 /** Festivals move one month later in an extra-month year, up to the repeated month 8. */
-function festivalOn(lunar: Omit<ThaiLunarDate, 'festival'>, extraMonthYear: boolean): string | null {
+function festivalOn(lunar: Omit<ThaiLunarDate, 'festival'>, extraMonthYear: boolean, year: number): string | null {
   const { month, secondEighth, waxing, day } = lunar
   const shift = extraMonthYear ? 1 : 0
   const asalhaMonth = month === 8 && secondEighth === extraMonthYear
@@ -75,7 +87,7 @@ function festivalOn(lunar: Omit<ThaiLunarDate, 'festival'>, extraMonthYear: bool
   if (day !== 15) return null
   if (month === 3 + shift) return 'Makha Bucha'
   if (month === 6 + shift) return 'Visakha Bucha'
-  if (asalhaMonth) return 'Asalha Bucha'
+  if (asalhaMonth && year >= FIRST_ASALHA_BUCHA) return 'Asalha Bucha'
   if (month === 11) return 'Ok Phansa'
   if (month === 12) return 'Loy Krathong'
   return null
@@ -95,7 +107,7 @@ export function toThaiLunar({ year, month, day }: CalendarDate): ThaiLunarDate |
     day: waxing ? dayOfMonth : dayOfMonth - 15,
     holyDay: [8, 15, 23, found.days].includes(dayOfMonth),
   }
-  return { ...lunar, festival: festivalOn(lunar, found.extraMonthYear) }
+  return { ...lunar, festival: festivalOn(lunar, found.extraMonthYear, year) }
 }
 
 const THAI_MONTH_NAMES = ['อ้าย', 'ยี่', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']

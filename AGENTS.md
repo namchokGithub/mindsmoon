@@ -12,7 +12,7 @@ Shared instructions for AI coding agents working in this repository, regardless 
 ## Project Summary
 
 - **Project:** MindsMoon
-- **Description:** Client-side, single-page 3D lunar calendar covering 1998-01-01 to 2100-12-31. No backend, database, authentication, or routing.
+- **Description:** Client-side, single-page 3D lunar calendar covering 1900-01-01 to 2100-12-31. No backend, database, authentication, or routing.
 - **Core Features (P1, implemented):** 3D Moon viewer, date navigation, monthly calendar, yearly calendar, lunar information panel.
 - **P2, implemented:** Playback, lunar events, Thai lunar calendar, observer location, Birthday Moon, Compare Moons, Share My Moon.
 - **Phones, implemented:** A page as tall as the window, with a compact header, information that scrolls, a timeline dock with the calendar in a tray, and bottom sheets with snap points.

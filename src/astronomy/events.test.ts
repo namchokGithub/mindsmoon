@@ -15,8 +15,8 @@ const minutesApart = (event: LunarEvent, time: string) =>
 const ofKind = (year: number, ...kinds: LunarEvent['kind'][]) =>
   getYearEvents(year).all.filter((event) => kinds.includes(event.kind))
 
-it('finds exactly the eclipses of the NASA catalog, 1998 to 2100', () => {
-  const found = Array.from({ length: 103 }, (_, i) => ofKind(1998 + i, 'lunar-eclipse')).flat()
+it('finds exactly the eclipses of the NASA catalog, 1900 to 2100', () => {
+  const found = Array.from({ length: 201 }, (_, i) => ofKind(1900 + i, 'lunar-eclipse')).flat()
   const expected = reference.nasaEclipses as [string, string][]
   const missing = expected.filter(([time]) => !found.some((event) => minutesApart(event, time) < 5))
   const extra = found.filter((event) => !expected.some(([time]) => minutesApart(event, time) < 5))
@@ -25,9 +25,13 @@ it('finds exactly the eclipses of the NASA catalog, 1998 to 2100', () => {
   const wrongType = expected.filter(
     ([time, type]) => !found.some((event) => minutesApart(event, time) < 5 && 'eclipse' in event && event.eclipse === type),
   )
-  // The Moon misses the umbra by 0.3% of its diameter in the catalog and grazes it by 0.02% here.
-  // Catalogs that size the Earth's shadow differently also disagree about this one.
-  expect(wrongType).toEqual([['2042-09-29T10:44Z', 'penumbral']])
+  // The Moon misses the umbra by less than 0.5% of its diameter in the catalog and just grazes it
+  // here. Catalogs that size the Earth's shadow differently also disagree about these.
+  expect(wrongType).toEqual([
+    ['1900-06-13T03:27Z', 'penumbral'],
+    ['1988-03-03T16:12Z', 'penumbral'],
+    ['2042-09-29T10:44Z', 'penumbral'],
+  ])
 })
 
 it('matches JPL Horizons perigees and apogees of 2026', () => {

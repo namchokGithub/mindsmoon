@@ -6,7 +6,7 @@
 
 **Explore the Moon across time.**
 
-An interactive 3D lunar calendar for any day from 1998 to 2100.
+An interactive 3D lunar calendar for any day from 1900 to 2100.
 
 [![Version](https://img.shields.io/github/package-json/v/namchokGithub/mindsmoon?color=536dfe&label=version)](package.json) [![Deploy](https://github.com/namchokGithub/mindsmoon/actions/workflows/deploy.yml/badge.svg?branch=release)](https://github.com/namchokGithub/mindsmoon/actions/workflows/deploy.yml) [![License](https://img.shields.io/github/license/namchokGithub/mindsmoon?color=8b93a7)](LICENSE)
 
@@ -162,24 +162,25 @@ The Learn panel explains the Moon in five topics, each with an animated drawing,
 
 ### Thai lunar calendar
 
-Thai lunar dates cover 1998 to 2029 and come from a published year table, not from the astronomical phase.
+Thai lunar dates cover 1914 to 2029 and come from a published year table, not from the astronomical phase.
 
 <details>
 <summary>Range, sources and checks</summary>
 
 Thai lunar dates come from a table of year types, not from the astronomical phase. The authorities decide which years gain a day or a month, so no formula is certain.
 
-- **Range:** 1998 to 2029. Other dates are marked as not available.
-- **Source:** the year table in [python-holidays](https://github.com/vacanza/holidays), based on the printed 1757–2157 almanac.
-- **Cross-check:** the traditional Suriyayatra rules give the same date for every day in the range, apart from 2014, which was published as a normal year. From 2030 the two sources disagree, by up to a month, so the app stops there.
-- **Tests:** Buddhist holidays are compared with published dates for every year from 2004 to 2027. No published dates were found for 1998 to 2003, so those years rest on the two sources alone. Publications disagree on Asalha Bucha 2020, and the dates around it show that 5 July is right.
+- **Range:** 1914 to 2029. Other dates are marked as not available.
+- **Source:** the year table in [python-holidays](https://github.com/vacanza/holidays), based on the printed 1757–2157 almanac. It starts with 1914.
+- **1998 to 2029:** the traditional Suriyayatra rules give the same date for every day, apart from 2014, which was published as a normal year. From 2030 the two sources disagree, by up to a month, so the app stops there. Buddhist holidays are also compared with published dates for every year from 2004 to 2027. Publications disagree on Asalha Bucha 2020, and the dates around it show that 5 July is right.
+- **1914 to 1997:** the rules often put the extra day in another year, which moves some dates by a day, and they repeat month 8 in 1945 instead of 1944. Thai Wikipedia gives 99 births, ordinations and foundings before 1998 with both dates. On the days where the table and the rules differ, 25 match the table and one matches the rules. That one, in July 1945, is against the 100-year calendar of [myhora.com](https://myhora.com/calendar/thai-07-2488.aspx), which agrees with the table. Another 20 of the 99 fit neither, mostly by a whole month, and look like misprints. No official calendar of these years was found, so an old date can still be a day off.
+- Asalha Bucha is named from 1958, when the Thai Sangha introduced it.
 - Dates in 2028 and 2029 follow the almanac and are labelled as not yet announced.
 
 </details>
 
 ### Accuracy
 
-Phase times are tested to within 3 minutes of the US Naval Observatory, and all 235 lunar eclipses from 1998 to 2100 to within 5 minutes of the NASA catalog.
+Phase times are tested to within 3 minutes of the US Naval Observatory, and all 459 lunar eclipses from 1900 to 2100 to within 5 minutes of the NASA catalog.
 
 <details>
 <summary>All quantities, references and tolerances</summary>
@@ -188,30 +189,29 @@ Phase times are tested to within 3 minutes of the US Naval Observatory, and all 
 
 | Quantity                                                        | Reference                                                                  | Tested tolerance               |
 | --------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------ |
-| Time of 247 principal phases in 1998, 2000, 2026, 2061 and 2100 | [US Naval Observatory](https://aa.usno.navy.mil/data/api)                  | 3 minutes                      |
-| Illumination on 38 dates from 1998 to 2098                      | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/)                         | 0.05 percentage points         |
+| Time of 445 principal phases in nine years from 1900 to 2100    | [US Naval Observatory](https://aa.usno.navy.mil/data/api)                  | 3 minutes                      |
+| Illumination on 74 dates from 1900 to 2098                      | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/)                         | 0.05 percentage points         |
 | Earth–Moon distance on the same dates                           | JPL Horizons                                                               | 75 km                          |
 | Points facing Earth and the Sun on the same dates               | JPL Horizons                                                               | 0.15°                          |
-| All 235 lunar eclipses from 1998 to 2100                        | [NASA eclipse catalog](https://eclipse.gsfc.nasa.gov/lunar.html)           | 5 minutes, and type            |
+| All 459 lunar eclipses from 1900 to 2100                        | [NASA eclipse catalog](https://eclipse.gsfc.nasa.gov/lunar.html)           | 5 minutes, and type            |
 | Perigees and apogees of 2026                                    | JPL Horizons                                                               | 45 minutes, 75 km              |
 | Altitude and azimuth from 4 places on 7 dates                   | JPL Horizons                                                               | 0.02°, with refraction removed |
 | Tilt of the Moon in the same skies                              | JPL Horizons                                                               | 0.05°                          |
 | Moonrise and moonset on 10 occasions in 7 places                | US Naval Observatory                                                       | 2 minutes                      |
 | Supermoons of December 2026 to February 2027                    | [NASA](https://science.nasa.gov/moon/supermoons/)                          | Same minute                    |
 | Micromoons of 2026 and 2027                                     | [Fred Espenak](https://astropixels.com/ephemeris/moon/fullapogee2001.html) | Same day                       |
-| Phases of 1900 and 1950, for birthdays                          | US Naval Observatory                                                       | 3 minutes                      |
-| Ecliptic longitude of the Moon on 38 dates from 1998 to 2100    | JPL Horizons                                                               | 0.025°                         |
+| Ecliptic longitude of the Moon on 74 dates from 1900 to 2100    | JPL Horizons                                                               | 0.025°                         |
 | Ecliptic longitude of the Sun on the same dates                 | JPL Horizons                                                               | 0.01°                          |
 | Constellations behind both on the same dates                    | JPL Horizons                                                               | Same constellation             |
-| Tilt and node of the Moon's orbit on 13 dates                   | JPL Horizons                                                               | 0.02° and 0.2°                 |
+| Tilt and node of the Moon's orbit on 25 dates                   | JPL Horizons                                                               | 0.02° and 0.2°                 |
 | Nearest and farthest points of the drawn path in 2026           | JPL Horizons                                                               | 75 km                          |
 | Lean of the Moon in the sky at 4 eclipses                       | JPL Horizons                                                               | 0.05°                          |
-| Depth of all 235 lunar eclipses in the umbra                    | NASA eclipse catalog                                                       | 0.01 Moon widths               |
-| Lengths of the eclipses, apart from grazing ones                | NASA eclipse catalog                                                       | 5 minutes, 3 in the umbra      |
+| Depth of all 459 lunar eclipses in the umbra                    | NASA eclipse catalog                                                       | 0.01 Moon widths               |
+| Lengths of the eclipses, apart from grazing ones                | NASA eclipse catalog                                                       | 5 minutes, 3.5 in the umbra    |
 | Contact times of four eclipses from 2025 to 2027                | NASA eclipse catalog                                                       | 2 minutes                      |
 | Position of six landing sites                                   | [IAU Gazetteer](https://planetarynames.wr.usgs.gov/)                       | 0.02°                          |
 
-One eclipse differs in type. On 29 September 2042 the Moon only just misses the umbra in the NASA catalog and only just touches it here.
+Three eclipses differ in type. On 13 June 1900, 3 March 1988 and 29 September 2042 the Moon only just misses the umbra in the NASA catalog and only just touches it here.
 
 The app rounds distance to 100 km for this reason.
 

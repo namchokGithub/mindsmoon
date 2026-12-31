@@ -16,6 +16,8 @@ import {
   type ReactNode,
 } from "react";
 import {
+  MAX_YEAR,
+  MIN_YEAR,
   atSameClock,
   localInstant,
   toCalendarDate,
@@ -482,8 +484,8 @@ export function App() {
             <div
               role="alert"
               className="fixed inset-x-4 top-16 z-20 mx-auto flex w-fit max-w-lg items-center gap-2 rounded-xl border border-border bg-surface py-1 pr-1 pl-4 text-sm">
-              That link has no date between 1998 and 2100, so this is today’s
-              Moon.
+              That link has no date between {MIN_YEAR} and {MAX_YEAR}, so this is
+              today’s Moon.
               <IconButton
                 label="Dismiss"
                 icon={ICONS.close}
@@ -608,7 +610,6 @@ export function App() {
             selected={compareFirstDate ?? selected}
             today={today}
             thai={thai}
-            minYear={compareFirstDate ? 1900 : undefined}
             onClose={close}
           />
         )}

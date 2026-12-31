@@ -16,7 +16,7 @@ afterEach(() => {
 const date = (year: number, month: number, day: number) => ({ year, month, day })
 const angleBetween = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180)
 
-describe('accuracy against published ephemerides, 1998 to 2100', () => {
+describe('accuracy against published ephemerides, 1900 to 2100', () => {
   it('matches USNO principal phase times within three minutes', () => {
     for (const [time, longitude] of reference.usnoPhases as [string, number][]) {
       const expected = new Date(time)
@@ -25,7 +25,7 @@ describe('accuracy against published ephemerides, 1998 to 2100', () => {
     }
   })
 
-  it('stays within three minutes back to 1900, for birthdays', () => {
+  it('stays within three minutes back to 1900', () => {
     for (const [time, longitude] of older.usnoOldPhases as [string, number][]) {
       const expected = new Date(time)
       const found = SearchMoonPhase(longitude, new Date(expected.getTime() - 86_400_000), 2)!
@@ -89,8 +89,8 @@ describe('day phases', () => {
 
 describe('moon state', () => {
   it('starts the age at zero at the exact moment of a new moon', () => {
-    for (let month = 0; month < 1236; month += 7) {
-      const newMoon = SearchMoonPhase(0, new Date(Date.UTC(1998, month, 1)), 40)!.date
+    for (let month = 0; month < 2412; month += 7) {
+      const newMoon = SearchMoonPhase(0, new Date(Date.UTC(1900, month, 1)), 40)!.date
       const { ageDays, waxing } = getMoonState(newMoon)
       expect(ageDays, newMoon.toISOString()).toBeLessThan(0.01)
       expect(waxing).toBe(true)
@@ -98,8 +98,8 @@ describe('moon state', () => {
   })
 
   it('works on the first and last supported day', () => {
-    // The new moon before the range fell on 1997-12-29 at 16:57 UTC
-    expect(getMoonState(localInstant(MIN_DATE, 12)).ageDays).toBeCloseTo(2.79, 1)
+    // The new moon before the range fell on 1899-12-03 at 00:47 UTC
+    expect(getMoonState(localInstant(MIN_DATE, 12)).ageDays).toBeCloseTo(29.47, 1)
     const last = getMoonState(localInstant(MAX_DATE, 12))
     expect(last.nextFullMoon.getTime()).toBeGreaterThan(Date.UTC(2101, 0, 1))
     expect(last.nextNewMoon.getTime()).toBeGreaterThan(Date.UTC(2100, 11, 31))

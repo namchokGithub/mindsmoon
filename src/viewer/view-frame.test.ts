@@ -6,7 +6,7 @@ import { SURFACE_FEATURES } from '../surface/features'
 import { toSurfaceVector, toViewDirection, toViewFrame } from './view-frame'
 
 it('lights the same fraction of the rendered disc as the ephemeris, on the correct side', () => {
-  for (let time = Date.UTC(1998, 0, 1); time < Date.UTC(2101, 0, 1); time += 211 * 86_400_000) {
+  for (let time = Date.UTC(1900, 0, 1); time < Date.UTC(2101, 0, 1); time += 211 * 86_400_000) {
     const instant = new Date(time)
     const { sunAzimuth, sunElevation } = toViewFrame(getMoonOrientation(instant))
     const towardCamera = Math.cos(sunAzimuth) * Math.cos(sunElevation)

@@ -5,7 +5,7 @@ import { getYearEvents } from './events'
 const HOUR = 3_600_000
 
 it('has eight phases in order, an eighth of a turn apart', () => {
-  for (const day of ['1998-01-15', '2026-03-10', '2100-12-31']) {
+  for (const day of ['1900-01-15', '2026-03-10', '2100-12-31']) {
     const { start, end, phases } = getLunarCycle(new Date(day))
     expect(phases).toHaveLength(8)
     expect(phases[0]!.time).toEqual(start)

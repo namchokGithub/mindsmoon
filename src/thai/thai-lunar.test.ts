@@ -37,7 +37,56 @@ const ANNOUNCED: Record<string, string[]> = {
   'Loy Krathong': ['2024-11-15', '2025-11-05'],
 }
 
+/**
+ * Births, ordinations and foundings that Thai Wikipedia gives with both dates, on days where the
+ * table and the traditional rules disagree. They tell the two apart: these match the table, and one
+ * matches the rules, 1 July 1945 as 7 waning of month 8. The 100-year calendar of myhora.com has
+ * month 8 begin on 10 July that year, as the table does. Of all 99 such dates before 1998, 20 fit
+ * neither calendar, mostly by a whole month, and are left out as misprints.
+ */
+const RECORDED: [string, string][] = [
+  ['1914-01-11', 'แรม 1 ค่ำ เดือนยี่'],
+  ['1922-12-03', 'ขึ้น 15 ค่ำ เดือนอ้าย'],
+  ['1923-09-21', 'ขึ้น 12 ค่ำ เดือน 10'],
+  ['1924-02-11', 'ขึ้น 7 ค่ำ เดือน 3'],
+  ['1925-04-01', 'ขึ้น 9 ค่ำ เดือน 5'],
+  ['1925-04-07', 'ขึ้น 15 ค่ำ เดือน 5'],
+  ['1925-05-10', 'แรม 4 ค่ำ เดือน 6'],
+  ['1925-06-09', 'แรม 4 ค่ำ เดือน 7'],
+  ['1927-08-08', 'ขึ้น 11 ค่ำ เดือน 9'],
+  ['1927-11-04', 'ขึ้น 11 ค่ำ เดือน 12'],
+  ['1928-05-03', 'ขึ้น 15 ค่ำ เดือน 6'],
+  ['1929-05-13', 'ขึ้น 6 ค่ำ เดือน 6'],
+  ['1933-03-25', 'แรม 15 ค่ำ เดือน 4'],
+  ['1937-04-02', 'แรม 6 ค่ำ เดือน 5'],
+  ['1937-08-25', 'แรม 3 ค่ำ เดือน 9'],
+  ['1944-02-07', 'ขึ้น 14 ค่ำ เดือน 3'],
+  ['1944-06-05', 'ขึ้น 15 ค่ำ เดือน 7'],
+  ['1952-07-15', 'แรม 8 ค่ำ เดือน 8'],
+  ['1953-01-13', 'แรม 13 ค่ำ เดือนยี่'],
+  ['1953-06-08', 'แรม 11 ค่ำ เดือน 7'],
+  ['1954-03-08', 'ขึ้น 4 ค่ำ เดือน 4'],
+  ['1959-05-06', 'แรม 13 ค่ำ เดือน 5'],
+  ['1968-11-11', 'แรม 7 ค่ำ เดือน 12'],
+  ['1970-05-17', 'ขึ้น 13 ค่ำ เดือน 6'],
+  ['1945-07-10', 'ขึ้น 1 ค่ำ เดือน 8'],
+]
+
 describe('thai lunar calendar', () => {
+  it('gives the lunar dates recorded before 1998', () => {
+    for (const [date, lunar] of RECORDED) expect(formatThaiLunar(toThaiLunar(parse(date))!), date).toBe(lunar)
+  })
+
+  it('names Asalha Bucha only since it was introduced in 1958', () => {
+    const inYear = (year: number) => {
+      for (let date = { year, month: 1, day: 1 }; date.month < 12; date = addDays(date, 1)) {
+        if (toThaiLunar(date)!.festival === 'Asalha Bucha') return true
+      }
+      return false
+    }
+    expect([inYear(1957), inYear(1958)]).toEqual([false, true])
+  })
+
   it.each(Object.entries(ANNOUNCED))('puts %s on the announced dates', (festival, dates) => {
     for (const date of dates) expect(toThaiLunar(parse(date))?.festival, date).toBe(festival)
   })
@@ -74,8 +123,8 @@ describe('thai lunar calendar', () => {
   })
 
   it('advances one lunar day per civil day across the whole supported range', () => {
-    let previous = toThaiLunar(parse('1998-01-01'))!
-    for (let date = parse('1998-01-02'); compareDates(date, parse('2029-12-31')) <= 0; date = addDays(date, 1)) {
+    let previous = toThaiLunar(parse('1914-01-01'))!
+    for (let date = parse('1914-01-02'); compareDates(date, parse('2029-12-31')) <= 0; date = addDays(date, 1)) {
       const lunar = toThaiLunar(date)!
       const next = lunar.day === previous.day + 1 && lunar.waxing === previous.waxing && lunar.month === previous.month
       const half = lunar.day === 1 && (lunar.waxing !== previous.waxing)
@@ -85,7 +134,8 @@ describe('thai lunar calendar', () => {
   })
 
   it('refuses dates that no validated calendar covers', () => {
-    expect(toThaiLunar(parse('1997-12-31'))).toBeNull()
+    expect(toThaiLunar(parse('1913-12-31'))).toBeNull()
+    expect(toThaiLunar(parse('1914-01-01'))).not.toBeNull()
     expect(toThaiLunar(parse('2029-12-31'))).not.toBeNull()
     expect(toThaiLunar(parse('2030-01-01'))).toBeNull()
   })

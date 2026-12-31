@@ -4,7 +4,7 @@ import {
   compareDates,
   localInstant,
   MAX_DATE,
-  MIN_DATE,
+  MIN_YEAR,
   withMonth,
   type CalendarDate,
 } from '../astronomy/calendar-date'
@@ -21,7 +21,6 @@ import { Sheet } from './Sheet'
 import { ThaiFacts } from './ThaiFacts'
 import { UnifiedDatePicker } from './UnifiedDatePicker'
 
-const FIRST_BIRTH_YEAR = 1900
 const MS_PER_DAY = 86_400_000
 
 /** Brief poetic imagery of each phase's appearance in the sky — purely descriptive, never scientific or astrological. */
@@ -80,7 +79,6 @@ export function BirthdaySheet({
   const nextInBounds = compareDates(next, MAX_DATE) <= 0
   const nextPhase = useMemo(() => getDayPhase(next), [next])
   const countdown = formatCountdown(daysBetween(today, next))
-  const onCalendar = compareDates(birthday, MIN_DATE) >= 0
 
   const go = (date: CalendarDate) => {
     onSelect(date)
@@ -91,9 +89,8 @@ export function BirthdaySheet({
     <div className="flex flex-col gap-2 pocket:flex-row">
       <button
         type="button"
-        disabled={!onCalendar}
         onClick={() => go(birthday)}
-        className="flex h-10 pocket:h-11 w-full items-center justify-center rounded-full bg-highlight px-4 text-sm font-medium text-background transition-colors hover:bg-primary disabled:cursor-default disabled:opacity-40"
+        className="flex h-10 pocket:h-11 w-full items-center justify-center rounded-full bg-highlight px-4 text-sm font-medium text-background transition-colors hover:bg-primary"
       >
         Explore Moon
       </button>
@@ -128,7 +125,7 @@ export function BirthdaySheet({
           <UnifiedDatePicker
             label="Birth date"
             value={birthday}
-            minYear={FIRST_BIRTH_YEAR}
+            minYear={MIN_YEAR}
             maxYear={today.year}
             thai={thai}
             align="start"
@@ -218,7 +215,6 @@ export function BirthdaySheet({
         {!pocket && actions}
 
         <p className="text-xs leading-relaxed text-secondary">
-          {!onCalendar && `The main calendar starts in ${MIN_DATE.year}, so earlier birth dates are shown only here. `}
           Calculated for noon in your browser’s timezone. Your birth date stays on this device and is never saved or
           sent anywhere.
         </p>

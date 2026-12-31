@@ -11,7 +11,7 @@ import { UnifiedDatePicker } from './UnifiedDatePicker'
 
 /** Mean synodic month in days, used as the consistent upper bound for Moon age bars. */
 const SYNODIC_MONTH_DAYS = 29.530588853
-/** Covers extreme lunar perigee (~356,400 km) to extreme apogee (~406,700 km) across 1998–2100. */
+/** Covers extreme lunar perigee (~356,400 km) to extreme apogee (~406,700 km) across 1900–2100. */
 const DISTANCE_MIN_KM = 356_000
 const DISTANCE_MAX_KM = 407_000
 
@@ -21,15 +21,12 @@ interface CompareSheetProps {
   selected: CalendarDate
   today: CalendarDate
   thai: boolean
-  /** Allows comparing earlier birth dates (down to 1900) when opened from Birthday Moon. */
-  minYear?: number
   onClose: () => void
 }
 
-export function CompareSheet({ selected, today, thai, minYear = MIN_YEAR, onClose }: CompareSheetProps) {
+export function CompareSheet({ selected, today, thai, onClose }: CompareSheetProps) {
   const [first, setFirst] = useState(selected)
   const [second, setSecond] = useState(today)
-  const pickerMinYear = Math.min(minYear, first.year, second.year)
   const animate = !useReducedMotion()
   const a = useMoon(first)
   const b = useMoon(second)
@@ -49,7 +46,7 @@ export function CompareSheet({ selected, today, thai, minYear = MIN_YEAR, onClos
         <UnifiedDatePicker
           label="First date"
           value={first}
-          minYear={pickerMinYear}
+          minYear={MIN_YEAR}
           maxYear={MAX_YEAR}
           thai={thai}
           align="start"
@@ -59,7 +56,7 @@ export function CompareSheet({ selected, today, thai, minYear = MIN_YEAR, onClos
         <UnifiedDatePicker
           label="Second date"
           value={second}
-          minYear={pickerMinYear}
+          minYear={MIN_YEAR}
           maxYear={MAX_YEAR}
           thai={thai}
           align="end"

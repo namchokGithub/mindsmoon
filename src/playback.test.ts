@@ -31,11 +31,11 @@ it('returns to the last day of the month after a short month', () => {
 
 it.each(INTERVALS)('stops at both ends of the range when stepping by %s', (interval) => {
   const forward = stops(new Date(2100, 9, 20, 12), interval, 1, 5000)
-  const back = stops(new Date(1998, 2, 12, 12), interval, -1, 5000)
+  const back = stops(new Date(1900, 2, 12, 12), interval, -1, 5000)
   expect(forward.length).toBeLessThan(5000)
   expect(back.length).toBeLessThan(5000)
   expect([forward.at(-1)!.getFullYear(), forward.at(-1)!.getMonth()]).toEqual([2100, 11])
-  expect([back.at(-1)!.getFullYear(), back.at(-1)!.getMonth()]).toEqual([1998, 0])
+  expect([back.at(-1)!.getFullYear(), back.at(-1)!.getMonth()]).toEqual([1900, 0])
 })
 
 it('turns back from where it is when the step size changes', () => {

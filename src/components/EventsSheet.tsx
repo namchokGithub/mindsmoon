@@ -125,7 +125,7 @@ export function EventsSheet({ moment, thai, onMoment, onClose }: EventsSheetProp
     () =>
       Array.from({ length: MAX_YEAR - MIN_YEAR + 1 }, (_, i) => {
         const y = MIN_YEAR + i
-        return { value: y, text: String(thai ? toBuddhistYear({ year: y, month: 1 }) : y) }
+        return { value: y, text: String(thai ? toBuddhistYear({ year: y, month: 12 }) : y) }
       }),
     [thai],
   )
@@ -171,7 +171,8 @@ export function EventsSheet({ moment, thai, onMoment, onClose }: EventsSheetProp
     setCategory((current) => (current === id ? null : id))
   }
 
-  const displayYear = thai ? toBuddhistYear({ year, month: 1 }) : year
+  // Until 1941 the Buddhist year changed in April. The list goes by the one that most of the year has.
+  const displayYear = thai ? toBuddhistYear({ year, month: 12 }) : year
 
   return (
     <Sheet title="Lunar events" scroll={false} snaps={[0.72, 0.94]} onClose={onClose}>

@@ -4,7 +4,7 @@ import { formatShareLink, parseShareLink } from './share-link'
 const PAGE = 'https://example.com/moon/?date=2001-01-01#x'
 
 it('restores the moment it was made from', () => {
-  for (const moment of [new Date(2026, 11, 24, 12), new Date(2026, 11, 24, 8, 28), new Date(1998, 0, 1, 0, 0), new Date(2100, 11, 31, 23, 59)]) {
+  for (const moment of [new Date(2026, 11, 24, 12), new Date(2026, 11, 24, 8, 28), new Date(1900, 0, 1, 0, 0), new Date(2100, 11, 31, 23, 59)]) {
     expect(parseShareLink(new URL(formatShareLink(moment, PAGE)).search)).toEqual(moment)
   }
 })
@@ -23,7 +23,7 @@ it('opens the same date in another timezone', () => {
 })
 
 it('rejects dates that do not exist or lie outside the range', () => {
-  for (const bad of ['1997-12-31', '2101-01-01', '2026-02-29', '2026-13-01', '2026-00-10', '26-1-1', '', '<script>', '2026-01-01&time=24:00', '2026-01-01&time=noon']) {
+  for (const bad of ['1899-12-31', '2101-01-01', '2026-02-29', '2026-13-01', '2026-00-10', '26-1-1', '', '<script>', '2026-01-01&time=24:00', '2026-01-01&time=noon']) {
     expect(parseShareLink(`?date=${bad}`), bad).toBe('invalid')
   }
   expect(parseShareLink('')).toBeNull()

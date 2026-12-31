@@ -8,8 +8,8 @@ import { normalizeDegrees } from './zodiac'
 
 const apart = (a: number, b: number) => Math.abs(normalizeDegrees(a - b + 180) - 180)
 
-it('tilts and turns the orbit as JPL Horizons does, 1998 to 2100', () => {
-  expect(reference.horizonsLunarOrbit).toHaveLength(13)
+it('tilts and turns the orbit as JPL Horizons does, 1900 to 2100', () => {
+  expect(reference.horizonsLunarOrbit).toHaveLength(25)
   for (const [time, inclination, node] of reference.horizonsLunarOrbit as [string, number, number][]) {
     const plane = getOrbitalPlane(new Date(time))
     expect(Math.abs(plane.inclination - inclination), time).toBeLessThan(0.02)
@@ -57,7 +57,7 @@ it('leans the north pole toward the Sun in June and away in December', () => {
 })
 
 it('marks both nodes on the path, on the ecliptic, in every month of the range', () => {
-  for (let year = 1998; year <= 2100; year++) {
+  for (let year = 1900; year <= 2100; year++) {
     for (let month = 0; month < 12; month++) {
       const { ascending, descending, nodeFromSun } = getOrbitGeometry(new Date(Date.UTC(year, month, 15)))
       const angle = ([x, y]: readonly number[]) => (Math.atan2(y!, x!) * 180) / Math.PI
